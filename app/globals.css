@@ -744,7 +744,8 @@ body {
   .properties-page-grid > div > div:first-child {
     flex-shrink: 0;
     width: 35% !important;
-    height: 100% !important;
+    height: auto !important;
+    align-self: stretch;
     min-height: 140px !important;
     aspect-ratio: 16 / 9 !important;
   }
@@ -826,14 +827,15 @@ body {
     flex-direction: row !important;
     min-height: auto !important;
     max-width: 100% !important;
-    max-height: 180px !important;
+    max-height: none !important;
   }
 
   .properties-grid > div > div:first-child,
   .properties-page-grid > div > div:first-child {
     flex-shrink: 0;
     width: 35% !important;
-    height: 100% !important;
+    height: auto !important;
+    align-self: stretch;
     min-height: 160px !important;
     aspect-ratio: 16 / 9 !important;
   }
@@ -870,14 +872,15 @@ body {
     flex-direction: row !important;
     min-height: auto !important;
     max-width: 100% !important;
-    max-height: 200px !important;
+    max-height: none !important;
   }
 
   .properties-grid > div > div:first-child,
   .properties-page-grid > div > div:first-child {
     flex-shrink: 0;
     width: 40% !important;
-    height: 100% !important;
+    height: auto !important;
+    align-self: stretch;
     min-height: 180px !important;
     aspect-ratio: 16 / 9 !important;
   }
@@ -946,3 +949,36 @@ body {
 .faq-item summary::after { content: "+"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: #c49a6c; font-size: 20px; font-weight: 700; transition: transform 0.2s ease; }
 .faq-item[open] summary::after { transform: translateY(-50%) rotate(45deg); }
 .faq-item p { margin: 0; padding: 0 16px 16px; color: #555; line-height: 1.75; font-size: 14px; white-space: pre-wrap; }
+
+/* Property cards: keep long titles from pushing the Show More button out of view */
+.property-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .property-card-title {
+    font-size: 14px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .property-card-location {
+    display: block;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .properties-grid > div > div:nth-child(2) > button:last-child,
+  .properties-page-grid > div > div:nth-child(2) > button:last-child {
+    flex-shrink: 0;
+    margin-top: 8px !important;
+    padding: 8px 14px !important;
+    font-size: 13px !important;
+  }
+}

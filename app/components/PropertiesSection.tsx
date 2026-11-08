@@ -311,7 +311,7 @@ export default function PropertiesSection() {
               </div>
               <div style={{ padding: "clamp(12px, 3vw, 16px)", display: "flex", flexDirection: "column", flex: 1 }}>
                 <p style={{ color: "#c49a6c", fontSize: "clamp(13px, 3vw, 15px)", fontWeight: 700, marginBottom: "4px" }}>{p.price}</p>
-                <h3 style={{ fontSize: "clamp(13px, 3vw, 15px)", fontWeight: 700, color: "#222", marginBottom: "8px", lineHeight: 1.35 }}>{p.title}</h3>
+                <h3 className="property-card-title" title={p.title} style={{ fontSize: "clamp(13px, 3vw, 15px)", fontWeight: 700, color: "#222", marginBottom: "8px", lineHeight: 1.35 }}>{p.title}</h3>
                 <div style={{ display: "flex", gap: "12px", color: "#333", fontSize: "clamp(11px, 2vw, 12px)", fontWeight: 600, marginBottom: "12px", flexWrap: "wrap" }}>
                   <span>Bed: {p.beds}</span>
                   <span>Bath: {p.baths}</span>
@@ -319,7 +319,7 @@ export default function PropertiesSection() {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#555", fontSize: "13px", marginBottom: 12 }}>
                   <FaMapMarkerAlt color="#c49a6c" size={13} />
-                  <span style={{ lineHeight: 1.5 }}>{p.location}</span>
+                  <span className="property-card-location" style={{ lineHeight: 1.5 }}>{p.location}</span>
                 </div>
                 <button
                   type="button"

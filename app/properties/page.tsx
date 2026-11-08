@@ -441,7 +441,7 @@ export default function PropertiesPage() {
                 <div style={{ padding: "16px", display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
                   <div>
                     <p style={{ margin: 0, color: "#111827", fontSize: "18px", fontWeight: 800 }}>{p.price}</p>
-                    <p style={{ margin: "4px 0 0", color: "#4b5563", fontSize: "15px", fontWeight: 700 }}>{p.title}</p>
+                    <p className="property-card-title" title={p.title} style={{ margin: "4px 0 0", color: "#4b5563", fontSize: "15px", fontWeight: 700 }}>{p.title}</p>
                   </div>
                   <div style={{ display: "flex", gap: 12, flexWrap: "wrap", color: "#374151", fontSize: 13, fontWeight: 600 }}>
                     <span>Bed {p.beds}</span>
@@ -450,7 +450,7 @@ export default function PropertiesPage() {
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#555", fontSize: 13 }}>
                     <FaMapMarkerAlt color="#c49a6c" size={13} />
-                    <span style={{ lineHeight: 1.5 }}>{p.location}</span>
+                    <span className="property-card-location" style={{ lineHeight: 1.5 }}>{p.location}</span>
                   </div>
                   <button
                     type="button"

@@ -88,34 +88,21 @@ export default function PropertyContactActions({
 
   return (
     <>
-      <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
-        <button
-          type="button"
-          onClick={() => setShowCallOptions(true)}
-          style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: "#111827", background: "#f9fafb", borderRadius: 14, padding: 14, border: "none", cursor: "pointer", width: "100%", textAlign: "left" }}
-        >
-          <span style={{ width: 40, height: 40, borderRadius: 12, background: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#c49a6c" }}><FaPhone /></span>
-          <span>Call Agent</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setShowEmailForm(true)}
-          style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: "#111827", background: "#f9fafb", borderRadius: 14, padding: 14, border: "none", cursor: "pointer", width: "100%", textAlign: "left" }}
-        >
-          <span style={{ width: 40, height: 40, borderRadius: 12, background: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#c49a6c" }}><FaEnvelope /></span>
-          <span>Email Agent</span>
-        </button>
-
-        <a
-          href={toWhatsAppHref(whatsappNumber, whatsappMessage)}
-          target="_blank"
-          rel="noreferrer"
-          style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: "#111827", background: "#f9fafb", borderRadius: 14, padding: 14 }}
-        >
-          <span style={{ width: 40, height: 40, borderRadius: 12, background: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#25D366" }}><FaWhatsapp /></span>
-          <span>WhatsApp Agent</span>
+      <div className="pca">
+        <a className="pca-btn pca-btn--wa" href={toWhatsAppHref(whatsappNumber, whatsappMessage)} target="_blank" rel="noreferrer">
+          <FaWhatsapp size={18} aria-hidden="true" />
+          WhatsApp agent
         </a>
+        <div className="pca-row">
+          <button type="button" className="pca-btn" onClick={() => setShowCallOptions(true)}>
+            <FaPhone size={14} aria-hidden="true" />
+            Call
+          </button>
+          <button type="button" className="pca-btn" onClick={() => setShowEmailForm(true)}>
+            <FaEnvelope size={14} aria-hidden="true" />
+            Email
+          </button>
+        </div>
       </div>
 
       {showCallOptions ? (

@@ -7,125 +7,56 @@ import ExpandableDescription from "./ExpandableDescription";
 export default function TestimonialsSection() {
   const { ref, inView } = useInView();
   const content = useSiteContent();
-  const testimonials = content.companyTestimonials;
+  const testimonials = content.companyTestimonials.slice(0, 3);
 
   return (
-    <section ref={ref} className="testimonials-root" style={{ padding: "80px clamp(18px, 6vw, 80px)", backgroundColor: "#fff" }}>
-      <div style={{ textAlign: "center", marginBottom: "50px" }}>
-        <p
-          style={{
-            color: "#c49a6c",
-            fontSize: "11px",
-            letterSpacing: "4px",
-            textTransform: "uppercase",
-            marginBottom: "12px",
-          }}
-        >
-          {content.homePage.testimonialsBadge}
-        </p>
-        <h2
-          style={{
-            fontSize: "36px",
-            fontFamily: "Georgia, serif",
-            color: "#222",
-            marginBottom: "12px",
-          }}
-        >
-          {content.homePage.testimonialsTitle}
-        </h2>
-        <p style={{ color: "#888", fontSize: "14px" }}>
-          {content.homePage.testimonialsDescription}
-        </p>
-        <div style={{ marginTop: "18px" }}>
-          <Link
-            href="/company#testimonials"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              padding: "10px 18px",
-              borderRadius: "999px",
-              border: "1px solid #c49a6c",
-              color: "#c49a6c",
-              textDecoration: "none",
-              fontSize: "13px",
-              fontWeight: 700,
-              letterSpacing: "0.4px",
-            }}
-          >
-            See More
+    <section className="h-section">
+      <div ref={ref} className="h-container">
+        <div className="h-head h-head--split">
+          <div>
+            <p className="h-eyebrow">{content.homePage.testimonialsBadge}</p>
+            <h2 className="h-title">{content.homePage.testimonialsTitle}</h2>
+            <p className="h-lead">{content.homePage.testimonialsDescription}</p>
+          </div>
+          <Link href="/company#testimonials" className="h-btn h-btn--outline h-btn--sm">
+            See all reviews
           </Link>
         </div>
-      </div>
 
-      <div
-        className="testimonials-grid"
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "28px",
-          alignItems: "flex-start",
-        }}
-      >
-        {testimonials.slice(0, 3).map((t, i) => (
-          <div
-            key={t.id}
-            style={{
-              backgroundColor: "#fff",
-              border: "1px solid #eee",
-              borderRadius: "8px",
-              padding: "28px",
-              boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-              opacity: inView ? 1 : 0,
-              transform: inView ? "translateY(0)" : "translateY(30px)",
-              transition: `opacity 0.7s ease ${i * 0.15}s, transform 0.7s ease ${i * 0.15}s`,
-              display: "flex",
-              flexDirection: "column",
-              minHeight: "340px",
-              flex: "1 1 300px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "14px", marginBottom: "16px" }}>
-              <div
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: "50%",
-                  backgroundColor: "#e8ddd4",
-                  color: "#6b4f33",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "16px",
-                  fontWeight: 700,
-                  flexShrink: 0,
-                }}
-              >
-                {t.name.slice(0, 1).toUpperCase()}
+        <div className="h-cards">
+          {testimonials.map((t, i) => (
+            <figure
+              key={t.id}
+              className={`h-quote h-reveal${inView ? " is-visible" : ""}`}
+              style={{ margin: 0, transitionDelay: `${i * 0.12}s` }}
+            >
+              <span className="h-quote__mark" aria-hidden="true">&ldquo;</span>
+              <div className="h-quote__stars" aria-label={`${t.stars} out of 5 stars`}>
+                {"★".repeat(Math.max(1, Math.min(5, t.stars)))}
               </div>
-              <div>
-                <p style={{ fontWeight: 600, fontSize: "15px", color: "#222" }}>{t.name}</p>
-                <p style={{ fontSize: "12px", color: "#888" }}>{t.role}</p>
-              </div>
-            </div>
-            <ExpandableDescription
-              description={t.text}
-              maxLength={200}
-              color="#555"
-              fontSize="14px"
-              marginBottom="16px"
-              lineHeight={1.7}
-            />
-            <div style={{ display: "flex", gap: "4px" }}>
-              {Array.from({ length: t.stars }).map((_, j) => (
-                <span key={j} style={{ color: "#f5a623", fontSize: "18px" }}>
-                  ★
+              <blockquote className="h-quote__text" style={{ margin: 0 }}>
+                <ExpandableDescription
+                  description={t.text}
+                  maxLength={180}
+                  color="#3f4452"
+                  fontSize="15px"
+                  marginBottom="0"
+                  lineHeight={1.75}
+                />
+              </blockquote>
+              <figcaption className="h-quote__author">
+                <span className="h-avatar" aria-hidden="true">
+                  {t.name.slice(0, 1).toUpperCase()}
                 </span>
-              ))}
-            </div>
-          </div>
-        ))}
+                <div>
+                  <p className="h-quote__name">{t.name}</p>
+                  <p className="h-quote__role">{t.role}</p>
+                </div>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        {testimonials.length > 1 ? <p className="h-swipe-hint">Swipe to see more →</p> : null}
       </div>
     </section>
   );

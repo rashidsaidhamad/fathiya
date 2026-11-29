@@ -1,19 +1,37 @@
 "use client";
 import { useState } from "react";
-import { FaFacebookF, FaInstagram, FaWhatsapp, FaLinkedinIn, FaTiktok, FaSnapchatGhost, FaMapMarkerAlt, FaPhone, FaEnvelope } from "react-icons/fa";
+import { FaMapMarkerAlt, FaPhone, FaEnvelope, FaWhatsapp } from "react-icons/fa";
 import { useSiteContent } from "../hooks/useSiteContent";
 import { toMailtoHref, toTelHref, toWhatsAppHref } from "../../lib/contactLinks";
 
-export default function ContactSection() {
+const backgroundImage = "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1800&q=80";
+
+type ContactSectionProps = {
+  source?: "home" | "contact" | "company";
+  eyebrow?: string;
+  titleLine1?: string;
+  titleLine2?: string;
+  lead?: string;
+};
+
+export default function ContactSection({
+  source = "home",
+  eyebrow = "Get in touch",
+  titleLine1 = "In need of support?",
+  titleLine2 = "Let's talk.",
+  lead = "Tell us what you are looking for and our team will guide you through every step, from viewing to legal paperwork.",
+}: ContactSectionProps = {}) {
   const content = useSiteContent();
   const [formStatus, setFormStatus] = useState("");
+  const [sending, setSending] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const formData = new FormData(form);
-    formData.set("source", "home");
+    formData.set("source", source);
 
+    setSending(true);
     setFormStatus("Sending...");
 
     try {
@@ -26,358 +44,105 @@ export default function ContactSection() {
         throw new Error("Failed to submit");
       }
 
-      const payload = (await response.json()) as {
-        emailRouting?: {
-          to?: string;
-          from?: string;
-          sent?: boolean;
-        };
-      };
-      const emailRouting = payload.emailRouting;
-      const deliveryText = emailRouting
-        ? ` Sent to: ${emailRouting.to ?? "-"}. Sent from: ${emailRouting.from ?? "-"}.${emailRouting.sent ? "" : " SMTP is not configured yet."}`
-        : "";
-
-      setFormStatus(`Thanks! Your message was received.${deliveryText}`);
+      setFormStatus("Thanks! Your message was received. We will get back to you soon.");
       form.reset();
     } catch {
       setFormStatus("Could not send right now. Please try again.");
+    } finally {
+      setSending(false);
     }
   };
 
-  return (
-    <section
-      className="contact-home-root"
-      style={{
-        position: "relative",
-        minHeight: "500px",
-        backgroundImage:
-          "url('https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1800&q=80')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        display: "flex",
-        alignItems: "center",
-        padding: "80px clamp(18px, 6vw, 80px)",
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundColor: "rgba(0,0,0,0.55)",
-        }}
-      />
+  const contactItems = [
+    { icon: <FaMapMarkerAlt size={17} />, label: "Office", value: "Mlandege, Zanzibar Urban/West – Tanzania" },
+    { icon: <FaPhone size={16} />, label: "Call us", value: content.contactActions.phone, href: toTelHref(content.contactActions.phone) },
+    { icon: <FaEnvelope size={16} />, label: "Email", value: content.contactActions.email, href: toMailtoHref(content.contactActions.email) },
+    {
+      icon: <FaWhatsapp size={18} />,
+      label: "WhatsApp",
+      value: "Chat with an agent",
+      href: toWhatsAppHref(content.contactActions.whatsapp, content.contactActions.whatsappMessage),
+      external: true,
+    },
+  ];
 
-      <div className="contact-home-inner" style={{ position: "relative", zIndex: 5, display: "flex", gap: "60px", width: "100%", alignItems: "center", flexWrap: "wrap" }}>
-        {/* Contact Form Card */}
-        <div
-          className="contact-home-form-card"
-          style={{
-            backgroundColor: "#fff",
-            borderRadius: "8px",
-            padding: "40px",
-            width: "480px",
-            maxWidth: "100%",
-            flexShrink: 0,
-            boxShadow: "0 8px 40px rgba(0,0,0,0.2)",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: "24px",
-              fontFamily: "Georgia, serif",
-              color: "#222",
-              marginBottom: "24px",
-            }}
-          >
-            Contact Form
+  return (
+    <section className="h-contact h-section" id="contact">
+      <div className="h-contact__bg" style={{ backgroundImage: `url('${backgroundImage}')` }} aria-hidden="true" />
+      <div className="h-contact__shade" aria-hidden="true" />
+
+      <div className="h-container h-contact__grid">
+        <div className="h-contact__copy">
+          <p className="h-eyebrow">{eyebrow}</p>
+          <h2 className="h-title">
+            {titleLine1}
+            <br />
+            {titleLine2}
           </h2>
-          <form onSubmit={handleSubmit}>
-            <div className="contact-home-form-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px", marginBottom: "14px" }}>
-              <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#555" }}>
-                Last name*
-                <input
-                  type="text"
-                  name="lastName"
-                  placeholder="Last name"
-                  required
-                  style={{
-                    padding: "10px 14px",
-                    border: "1px solid #ddd",
-                    borderRadius: "4px",
-                    fontSize: "14px",
-                    outline: "none",
-                    color: "#555",
-                  }}
-                />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#555" }}>
-                First name*
-                <input
-                  type="text"
-                  name="firstName"
-                  placeholder="First name"
-                  required
-                  style={{
-                    padding: "10px 14px",
-                    border: "1px solid #ddd",
-                    borderRadius: "4px",
-                    fontSize: "14px",
-                    outline: "none",
-                    color: "#555",
-                  }}
-                />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#555" }}>
-                Email*
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="Email"
-                  required
-                  style={{
-                    padding: "10px 14px",
-                    border: "1px solid #ddd",
-                    borderRadius: "4px",
-                    fontSize: "14px",
-                    outline: "none",
-                    color: "#555",
-                  }}
-                />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#555" }}>
-                Mobile
-                <input
-                  type="text"
-                  name="phone"
-                  placeholder="+255"
-                  style={{
-                    padding: "10px 14px",
-                    border: "1px solid #ddd",
-                    borderRadius: "4px",
-                    fontSize: "14px",
-                    outline: "none",
-                    color: "#555",
-                  }}
-                />
-              </label>
-            </div>
-            <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#555", marginBottom: "14px" }}>
-              Message
-              <textarea
-                name="message"
-                placeholder="Message"
-                rows={4}
-                required
-                style={{
-                  width: "100%",
-                  padding: "10px 14px",
-                  border: "1px solid #ddd",
-                  borderRadius: "4px",
-                  fontSize: "14px",
-                  outline: "none",
-                  resize: "vertical",
-                  color: "#555",
-                }}
-              />
+          <p className="h-lead">{lead}</p>
+          <ul className="h-contact__list">
+            {contactItems.map((item) => {
+              const inner = (
+                <>
+                  <span className="h-contact__icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span>
+                    <small>{item.label}</small>
+                    {item.value}
+                  </span>
+                </>
+              );
+              return (
+                <li key={item.label}>
+                  {item.href ? (
+                    <a href={item.href} target={item.external ? "_blank" : undefined} rel={item.external ? "noreferrer" : undefined}>
+                      {inner}
+                    </a>
+                  ) : (
+                    <div>{inner}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <form className="h-form" onSubmit={handleSubmit}>
+          <h3>Send us a message</h3>
+          <p>We usually reply within one working day.</p>
+          <div className="h-form__grid">
+            <label className="h-field">
+              First name*
+              <input type="text" name="firstName" placeholder="First name" autoComplete="given-name" required />
             </label>
-            <p style={{ margin: "0 0 14px", fontSize: "13px", color: formStatus.includes("Could not") ? "#b42318" : "#276749" }}>
+            <label className="h-field">
+              Last name*
+              <input type="text" name="lastName" placeholder="Last name" autoComplete="family-name" required />
+            </label>
+            <label className="h-field">
+              Email*
+              <input type="email" name="email" placeholder="you@example.com" autoComplete="email" required />
+            </label>
+            <label className="h-field">
+              Mobile
+              <input type="tel" name="phone" placeholder="+255" autoComplete="tel" />
+            </label>
+            <label className="h-field h-field--full">
+              Message*
+              <textarea name="message" placeholder="How can we help?" rows={4} required />
+            </label>
+          </div>
+          {formStatus ? (
+            <p className="h-form__status" role="status" style={{ color: formStatus.includes("Could not") ? "#b42318" : "#276749" }}>
               {formStatus}
             </p>
-          <button
-            type="submit"
-            style={{
-              backgroundColor: "#c49a6c",
-              color: "#fff",
-              border: "none",
-              padding: "12px 28px",
-              borderRadius: "4px",
-              fontSize: "14px",
-              cursor: "pointer",
-              fontWeight: 500,
-              width: "100%",
-            }}
-          >
-            Send Email
+          ) : null}
+          <button type="submit" className="h-btn h-btn--primary" disabled={sending}>
+            {sending ? "Sending..." : "Send message"}
           </button>
-          </form>
-        </div>
-
-        {/* Right contact info */}
-        <div className="contact-home-info" style={{ color: "#fff", flex: 1 }}>
-          <h2
-            style={{
-              fontSize: "36px",
-              fontFamily: "Georgia, serif",
-              fontWeight: 700,
-              lineHeight: 1.2,
-              marginBottom: "32px",
-            }}
-          >
-            In need of support?
-            <br />
-            Get in touch!
-          </h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
-              <FaMapMarkerAlt color="#c49a6c" size={18} style={{ marginTop: 2, flexShrink: 0 }} />
-              <span style={{ color: "#ddd", fontSize: "15px" }}>Mlandege, Zanzibar Urban/West – Tanzania</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <FaEnvelope color="#c49a6c" size={16} />
-              <a href={toMailtoHref(content.contactActions.email)} style={{ color: "#ddd", fontSize: "15px", textDecoration: "none" }}>
-                {content.contactActions.email}
-              </a>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <FaPhone color="#c49a6c" size={16} />
-              <a href={toTelHref(content.contactActions.phone)} style={{ color: "#ddd", fontSize: "15px", textDecoration: "none" }}>
-                {content.contactActions.phone}
-              </a>
-            </div>
-            <div style={{ display: "flex", gap: "12px", marginTop: "8px" }}>
-              {[
-                  { icon: <FaFacebookF size={14} />, href: "#", title: "Facebook" },
-                  { icon: <FaInstagram size={14} />, href: "#", title: "Instagram" },
-                  {
-                    icon: <FaWhatsapp size={14} />,
-                    href: toWhatsAppHref(content.contactActions.whatsapp, content.contactActions.whatsappMessage),
-                    title: "WhatsApp",
-                  },
-                  { icon: <FaLinkedinIn size={14} />, href: "#", title: "LinkedIn" },
-                  { icon: <FaTiktok size={14} />, href: "#", title: "TikTok" },
-                  { icon: <FaSnapchatGhost size={14} />, href: "#", title: "Snapchat" },
-              ].map((s, i) => (
-                <a
-                  key={i}
-                  href={s.href}
-                    title={s.title}
-                  className="social-icon"
-                  target={s.title === "WhatsApp" ? "_blank" : undefined}
-                  rel={s.title === "WhatsApp" ? "noreferrer" : undefined}
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: "50%",
-                    backgroundColor: "rgba(196,154,108,0.8)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "#fff",
-                    textDecoration: "none",
-                  }}
-                >
-                  {s.icon}
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
+        </form>
       </div>
-
-      {/* Scroll to top & email buttons */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: "20px",
-          right: "20px",
-          display: "flex",
-          gap: "10px",
-          zIndex: 10,
-        }}
-      >
-        <button
-          type="button"
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: "50%",
-            backgroundColor: "#fff",
-            border: "none",
-            cursor: "pointer",
-            fontSize: "18px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
-          }}
-          onClick={() => (window.location.href = toMailtoHref(content.contactActions.email))}
-        >
-          ✉
-        </button>
-        <button
-          type="button"
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: "50%",
-            backgroundColor: "#fff",
-            border: "none",
-            cursor: "pointer",
-            fontSize: "18px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
-          }}
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        >
-          ↑
-        </button>
-      </div>
-
-      <style jsx>{`
-        @media (max-width: 900px) {
-          .contact-home-inner {
-            gap: 32px !important;
-          }
-
-          .contact-home-form-card {
-            width: 100% !important;
-            padding: 28px !important;
-          }
-
-          .contact-home-info h2 {
-            font-size: 30px !important;
-            margin-bottom: 24px !important;
-          }
-        }
-
-        @media (max-width: 640px) {
-          .contact-home-root {
-            min-height: auto !important;
-            padding: 48px 16px !important;
-          }
-
-          .contact-home-inner {
-            gap: 24px !important;
-          }
-
-          .contact-home-form-card {
-            padding: 20px !important;
-            border-radius: 14px !important;
-          }
-
-          .contact-home-form-grid {
-            grid-template-columns: 1fr !important;
-          }
-
-          .contact-home-form-card h2 {
-            font-size: 20px !important;
-            margin-bottom: 18px !important;
-          }
-
-          .contact-home-info h2 {
-            font-size: 24px !important;
-            margin-bottom: 18px !important;
-          }
-
-          .contact-home-info a,
-          .contact-home-info span {
-            font-size: 14px !important;
-          }
-        }
-      `}</style>
     </section>
   );
 }

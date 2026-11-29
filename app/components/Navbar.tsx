@@ -47,6 +47,8 @@ export default function Navbar({ forceWhite = false }: { forceWhite?: boolean })
     { icon: <FaFacebookF size={14} />, href: "https://www.facebook.com/share/18dtiBWTnj/", title: "Facebook" },
   ];
 
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname?.startsWith(href) ?? false);
+
   const navItems = [
     { label: "Home", href: "/" },
     { label: "Properties", href: "/properties" },
@@ -57,7 +59,7 @@ export default function Navbar({ forceWhite = false }: { forceWhite?: boolean })
 
   return (
     <header
-      className="nav-root"
+      className={`nav-root${scrolled ? " is-solid" : ""}`}
       style={{
         position: "fixed",
         top: 0,
@@ -67,7 +69,7 @@ export default function Navbar({ forceWhite = false }: { forceWhite?: boolean })
         height: "70px",
         overflow: "visible",
         backgroundColor: scrolled ? "#1a1e2e" : "transparent",
-        boxShadow: scrolled ? "0 2px 10px rgba(0,0,0,0.1)" : "none",
+        boxShadow: "none",
         transition: "background-color 0.4s ease, box-shadow 0.4s ease",
         padding: "0 40px",
         display: "flex",
@@ -81,23 +83,8 @@ export default function Navbar({ forceWhite = false }: { forceWhite?: boolean })
           <Link
             key={item.label}
             href={item.href}
-            style={{
-              textDecoration: "none",
-              color: "#fff",
-              fontSize: "15px",
-              fontWeight: 500,
-              transition: "color 0.3s",
-              paddingBottom: "3px",
-              borderBottom: "2px solid transparent",
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLElement).style.color = "#c49a6c";
-              (e.currentTarget as HTMLElement).style.borderBottom = "2px solid #c49a6c";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLElement).style.color = "#fff";
-              (e.currentTarget as HTMLElement).style.borderBottom = "2px solid transparent";
-            }}
+            className={`nav-link${isActive(item.href) ? " is-active" : ""}`}
+            aria-current={isActive(item.href) ? "page" : undefined}
           >
             {item.label}
           </Link>
@@ -154,7 +141,7 @@ export default function Navbar({ forceWhite = false }: { forceWhite?: boolean })
       {/* Right Phone */}
       <a className="nav-phone" href={toTelHref(content.contactActions.phone)} style={{ display: "flex", alignItems: "center", gap: "8px", textDecoration: "none" }}>
         <FaPhone size={16} color="#c49a6c" />
-        <span style={{ color: "#fff", fontSize: "15px", fontWeight: 500 }}>
+        <span style={{ color: "#fff", fontSize: "14px", fontWeight: 700 }}>
           {content.contactActions.phone}
         </span>
       </a>
@@ -207,42 +194,39 @@ export default function Navbar({ forceWhite = false }: { forceWhite?: boolean })
           style={{
             position: "fixed",
             inset: 0,
-            backgroundColor: "rgba(7,10,20,0.35)",
+            backgroundColor: "rgba(7,10,20,0.5)",
             zIndex: 2500,
           }}
           onClick={() => setMenuOpen(false)}
         >
-          <div
-            id="mobile-sidebar"
-            style={{
-              position: "absolute",
-              top: "70px",
-              right: 0,
-              bottom: 0,
-              width: "min(82vw, 320px)",
-              backgroundColor: "#111827",
-              borderLeft: "1px solid rgba(255,255,255,0.1)",
-              padding: "18px 20px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-              boxShadow: "-10px 0 28px rgba(0,0,0,0.28)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div id="mobile-sidebar" className="nav-drawer" onClick={(e) => e.stopPropagation()}>
             {navItems.map((item) => (
               <Link
                 key={`mobile-${item.label}`}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                style={{ color: "#fff", textDecoration: "none", fontSize: "15px", fontWeight: 500 }}
+                className={`nav-drawer__link${isActive(item.href) ? " is-active" : ""}`}
+                aria-current={isActive(item.href) ? "page" : undefined}
               >
                 {item.label}
+                <span aria-hidden="true">›</span>
               </Link>
             ))}
-            <a href={toTelHref(content.contactActions.phone)} style={{ color: "#d1d5db", textDecoration: "none", fontSize: "14px", marginTop: "10px" }}>
-              {content.contactActions.phone}
-            </a>
+            <div className="nav-drawer__actions">
+              <a href={toTelHref(content.contactActions.phone)} className="h-btn h-btn--light">
+                <FaPhone size={14} aria-hidden="true" />
+                {content.contactActions.phone}
+              </a>
+              <a
+                href={toWhatsAppHref(content.contactActions.whatsapp, content.contactActions.whatsappMessage)}
+                target="_blank"
+                rel="noreferrer"
+                className="h-btn h-btn--primary"
+              >
+                <FaWhatsapp size={16} aria-hidden="true" />
+                Chat on WhatsApp
+              </a>
+            </div>
           </div>
         </div>
       )}

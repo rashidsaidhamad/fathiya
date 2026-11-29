@@ -1,19 +1,19 @@
 ﻿"use client";
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { FaMapMarkerAlt } from "react-icons/fa";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useInView } from "../hooks/useInView";
 import { useSiteContent } from "../hooks/useSiteContent";
-import { toTelHref, toWhatsAppHref } from "../../lib/contactLinks";
+import PropertyCard from "./PropertyCard";
+import { toTelHref } from "../../lib/contactLinks";
 
 const CALL_NUMBERS = ["+255659740712", "+255659741770"];
 
 export default function PropertiesSection() {
   const { ref, inView } = useInView();
-  const router = useRouter();
   const content = useSiteContent();
   const properties = content.properties;
-  const [visibleStartIndex, setVisibleStartIndex] = useState(0);
+  const sliderRef = useRef<HTMLDivElement>(null);
+  const [sliderState, setSliderState] = useState({ canPrev: false, canNext: false, progress: 0, visibleShare: 1 });
   const [emailModalPropertyId, setEmailModalPropertyId] = useState<number | null>(null);
   const [callModalOpen, setCallModalOpen] = useState(false);
   const [galleryModalPropertyId, setGalleryModalPropertyId] = useState<number | null>(null);
@@ -35,23 +35,42 @@ export default function PropertiesSection() {
     [properties, galleryModalPropertyId],
   );
 
-  const visiblePropertyCount = Math.min(3, properties.length);
-  const visibleProperties = useMemo(() => {
-    if (properties.length <= visiblePropertyCount) {
-      return properties;
-    }
+  const homeProperties = properties.slice(0, 12);
+  const isSlider = homeProperties.length > 1;
 
-    return Array.from({ length: visiblePropertyCount }, (_, index) => properties[(visibleStartIndex + index) % properties.length]);
-  }, [properties, visiblePropertyCount, visibleStartIndex]);
+  const updateSlider = useCallback(() => {
+    const track = sliderRef.current;
+    if (!track) return;
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    setSliderState({
+      canPrev: track.scrollLeft > 4,
+      canNext: track.scrollLeft < maxScroll - 4,
+      progress: maxScroll > 0 ? track.scrollLeft / maxScroll : 0,
+      visibleShare: track.scrollWidth > 0 ? Math.min(1, track.clientWidth / track.scrollWidth) : 1,
+    });
+  }, []);
 
-  function showPreviousProperties() {
-    if (properties.length <= visiblePropertyCount) return;
-    setVisibleStartIndex((current) => (current === 0 ? properties.length - visiblePropertyCount : current - 1));
-  }
+  useEffect(() => {
+    const track = sliderRef.current;
+    if (!track) return;
+    const frame = requestAnimationFrame(updateSlider);
+    track.addEventListener("scroll", updateSlider, { passive: true });
+    window.addEventListener("resize", updateSlider);
+    return () => {
+      cancelAnimationFrame(frame);
+      track.removeEventListener("scroll", updateSlider);
+      window.removeEventListener("resize", updateSlider);
+    };
+  }, [updateSlider, homeProperties.length]);
 
-  function showNextProperties() {
-    if (properties.length <= visiblePropertyCount) return;
-    setVisibleStartIndex((current) => (current >= properties.length - visiblePropertyCount ? 0 : current + 1));
+  function slide(direction: 1 | -1) {
+    const track = sliderRef.current;
+    const card = track?.firstElementChild as HTMLElement | null;
+    if (!track || !card) return;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    const step = card.offsetWidth + gap;
+    const perView = Math.max(1, Math.floor((track.clientWidth + gap) / step));
+    track.scrollBy({ left: direction * step * perView, behavior: "smooth" });
   }
 
   function openPropertyVideo(videoUrl: string, title: string) {
@@ -165,208 +184,67 @@ export default function PropertiesSection() {
 
   return (
     <section
-      className="properties-root"
+      className="h-section h-section--sand h-props"
       ref={ref}
-      style={{
-        padding: "80px clamp(18px, 6vw, 80px)",
-        backgroundColor: "#faf8f5",
-        backgroundImage:
-          "radial-gradient(circle at 10% 20%, rgba(196,154,108,0.05) 0%, transparent 50%)",
-        overflow: "hidden",
-      }}
+      style={{ overflow: "hidden" }}
     >
-      <div style={{ textAlign: "center", marginBottom: "clamp(30px, 6vw, 50px)" }}>
-        <p
-          style={{
-            color: "#c49a6c",
-            fontSize: "clamp(9px, 2vw, 11px)",
-            letterSpacing: "4px",
-            textTransform: "uppercase",
-            marginBottom: "12px",
-          }}
-        >
-          {content.homePage.propertiesBadge}
-        </p>
-        <h2
-          style={{
-            fontSize: "clamp(24px, 6vw, 36px)",
-            fontFamily: "Georgia, serif",
-            color: "#222",
-            marginBottom: "12px",
-          }}
-        >
-          {content.homePage.propertiesTitle}
-        </h2>
-        <p style={{ color: "#888", fontSize: "clamp(12px, 2.5vw, 14px)", maxWidth: "520px", margin: "0 auto", lineHeight: 1.7 }}>
-          {content.homePage.propertiesDescription}
-        </p>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "18px", width: "100%" }}>
-        <button
-          type="button"
-          onClick={showPreviousProperties}
-          disabled={properties.length <= visiblePropertyCount}
-          aria-label="Show previous properties"
-          style={{
-            width: "clamp(36px, 8vw, 44px)",
-            height: "clamp(36px, 8vw, 44px)",
-            borderRadius: "50%",
-            border: "1px solid #e0d4c2",
-            backgroundColor: "#fff",
-            color: "#7c5a37",
-            cursor: properties.length <= visiblePropertyCount ? "default" : "pointer",
-            opacity: properties.length <= visiblePropertyCount ? 0.45 : 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
-            fontSize: "clamp(16px, 4vw, 20px)",
-          }}
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          onClick={showNextProperties}
-          disabled={properties.length <= visiblePropertyCount}
-          aria-label="Show next properties"
-          style={{
-            width: "clamp(36px, 8vw, 44px)",
-            height: "clamp(36px, 8vw, 44px)",
-            borderRadius: "50%",
-            border: "1px solid #e0d4c2",
-            backgroundColor: "#fff",
-            color: "#7c5a37",
-            cursor: properties.length <= visiblePropertyCount ? "default" : "pointer",
-            opacity: properties.length <= visiblePropertyCount ? 0.45 : 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
-            fontSize: "clamp(16px, 4vw, 20px)",
-          }}
-        >
-          ›
-        </button>
+      <div className="h-container h-container--wide">
+      <div className="h-head h-head--split">
+        <div>
+          <p className="h-eyebrow">{content.homePage.propertiesBadge}</p>
+          <h2 className="h-title">{content.homePage.propertiesTitle}</h2>
+          <p className="h-lead">{content.homePage.propertiesDescription}</p>
+        </div>
+        <div className="h-props__nav">
+          {isSlider && (sliderState.canPrev || sliderState.canNext) ? (
+            <>
+              <button type="button" className="h-round-btn" onClick={() => slide(-1)} disabled={!sliderState.canPrev} aria-label="Show previous properties" aria-controls="home-properties-slider">
+                ‹
+              </button>
+              <button type="button" className="h-round-btn" onClick={() => slide(1)} disabled={!sliderState.canNext} aria-label="Show next properties" aria-controls="home-properties-slider">
+                ›
+              </button>
+            </>
+          ) : null}
+          <Link href="/properties" className="h-btn h-btn--outline h-btn--sm">
+            View all
+          </Link>
+        </div>
       </div>
 
       <div
-        className="properties-grid"
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "22px",
-          alignItems: "flex-start",
-          justifyContent: properties.length <= 1 ? "center" : "stretch",
-        }}
+        id="home-properties-slider"
+        ref={sliderRef}
+        className={isSlider ? "h-slider" : "pc-grid pc-grid--single"}
+        role={isSlider ? "region" : undefined}
+        aria-label={isSlider ? "Latest properties, scroll sideways for more" : undefined}
+        tabIndex={isSlider ? 0 : undefined}
       >
-        {visibleProperties.map((p, idx) => {
-          const propertyImages = Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.image];
-          const primaryImage = propertyImages[0] ?? p.image;
-
-          return (
-            <div
-              key={p.id}
-              role="link"
-              tabIndex={0}
-              onClick={() => router.push(`/properties/${p.id}`)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  router.push(`/properties/${p.id}`);
-                }
-              }}
-              style={{
-                backgroundColor: "#fff",
-                borderRadius: "12px",
-                overflow: "hidden",
-                boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
-                opacity: inView ? 1 : 0,
-                transform: inView ? "translateY(0)" : "translateY(30px)",
-                transition: `opacity 0.7s ease ${idx * 0.1}s, transform 0.7s ease ${idx * 0.1}s, box-shadow 0.3s`,
-                flex: properties.length <= 1 ? "1 1 380px" : "1 1 clamp(280px, 100%, 320px)",
-                maxWidth: properties.length <= 1 ? "380px" : `calc((100% - ${22 * (visiblePropertyCount - 1)}px) / ${visiblePropertyCount})`,
-                minHeight: "420px",
-                display: "flex",
-                flexDirection: "column",
-                cursor: "pointer",
-                outline: "none",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.boxShadow = "0 8px 30px rgba(0,0,0,0.15)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.boxShadow = "0 8px 24px rgba(0,0,0,0.08)";
-              }}
-            >
-              <div style={{ position: "relative", height: "220px" }}>
-                <div style={{ width: "100%", height: "100%", backgroundImage: `url('${primaryImage}')`, backgroundSize: "cover", backgroundPosition: "center" }} />
-                {/* Best Deal badge removed */}
-                <div style={{ position: "absolute", bottom: 10, left: 10, display: "flex", gap: 6, alignItems: "center" }}>
-                  <button type="button" onClick={(e) => { e.stopPropagation(); openPropertyVideo(p.videoUrl ?? "", p.title); }} style={{ padding: "5px 10px", borderRadius: "999px", border: "none", background: "rgba(255,255,255,0.9)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#c49a6c", textDecoration: "none", fontSize: "11px", fontWeight: 700, whiteSpace: "nowrap" }}>
-                    Watch Video
-                  </button>
-                </div>
-              </div>
-              <div style={{ padding: "clamp(12px, 3vw, 16px)", display: "flex", flexDirection: "column", flex: 1 }}>
-                <p style={{ color: "#c49a6c", fontSize: "clamp(13px, 3vw, 15px)", fontWeight: 700, marginBottom: "4px" }}>{p.price}</p>
-                <h3 className="property-card-title" title={p.title} style={{ fontSize: "clamp(13px, 3vw, 15px)", fontWeight: 700, color: "#222", marginBottom: "8px", lineHeight: 1.35 }}>{p.title}</h3>
-                <div style={{ display: "flex", gap: "12px", color: "#333", fontSize: "clamp(11px, 2vw, 12px)", fontWeight: 600, marginBottom: "12px", flexWrap: "wrap" }}>
-                  <span>Bed: {p.beds}</span>
-                  <span>Bath: {p.baths}</span>
-                  <span>Size: {p.size.toLocaleString()} m<sup>2</sup></span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#555", fontSize: "13px", marginBottom: 12 }}>
-                  <FaMapMarkerAlt color="#c49a6c" size={13} />
-                  <span className="property-card-location" style={{ lineHeight: 1.5 }}>{p.location}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    router.push(`/properties/${p.id}`);
-                  }}
-                  style={{
-                    marginTop: "auto",
-                    border: "none",
-                    borderRadius: "999px",
-                    padding: "10px 16px",
-                    background: "#c49a6c",
-                    color: "#fff",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    alignSelf: "flex-start",
-                  }}
-                >
-                  Show More
-                </button>
-              </div>
-            </div>
-          );
-        })}
+        {homeProperties.map((p, idx) => (
+          <PropertyCard
+            key={p.id}
+            property={p}
+            className={`h-reveal${inView ? " is-visible" : ""}`}
+            style={{ transitionDelay: `${Math.min(idx, 4) * 0.1}s` }}
+          />
+        ))}
       </div>
+      {isSlider && sliderState.visibleShare < 1 ? (
+        <div className="h-slider__progress" aria-hidden="true">
+          <span
+            style={{
+              width: `${Math.max(12, sliderState.visibleShare * 100)}%`,
+              left: `${sliderState.progress * (100 - Math.max(12, sliderState.visibleShare * 100))}%`,
+            }}
+          />
+        </div>
+      ) : null}
 
-      {/* View More Button */}
-      <div style={{ display: "flex", justifyContent: "center", margin: "clamp(20px, 4vw, 28px) 0 0" }}>
-        <a
-          href="/properties"
-          style={{
-            backgroundColor: "#c49a6c",
-            color: "#fff",
-            padding: "clamp(10px, 2vw, 12px) clamp(24px, 6vw, 36px)",
-            borderRadius: "4px",
-            textDecoration: "none",
-            fontSize: "clamp(12px, 2.5vw, 14px)",
-            fontWeight: 600,
-            transition: "background-color 0.3s",
-            display: "inline-block",
-          }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#a07850")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#c49a6c")}
-        >
-          View More Properties
-        </a>
+      <div className="h-center-action">
+        <Link href="/properties" className="h-btn h-btn--primary">
+          View more properties
+        </Link>
+      </div>
       </div>
 
       {callModalOpen ? (

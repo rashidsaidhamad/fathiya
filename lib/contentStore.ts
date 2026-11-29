@@ -3,6 +3,7 @@ import path from "node:path";
 import { defaultSiteContent, type ContactSubmission, type SiteContent } from "./siteContent";
 import { normalizeFaqs } from "./richText";
 import { sanitizeRichText } from "./sanitizeRichText";
+import { normalizeAds } from "./ads";
 
 const dataDir = path.join(process.cwd(), "data");
 const siteContentPath = path.join(dataDir, "site-content.json");
@@ -83,6 +84,7 @@ export async function getSiteContent(): Promise<SiteContent> {
             ...item,
           }))
         : defaultSiteContent.companyTestimonials,
+      ads: normalizeAds((parsed as Partial<SiteContent>).ads),
       companyFaqSection: {
         ...defaultSiteContent.companyFaqSection,
         ...(parsed as Partial<SiteContent>).companyFaqSection,

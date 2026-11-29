@@ -5,6 +5,7 @@ import { isAdminRequest } from "../../../lib/adminAuth";
 import type { NextRequest } from "next/server";
 import { sanitizeRichText } from "../../../lib/sanitizeRichText";
 import { normalizeFaqs } from "../../../lib/richText";
+import { normalizeAds } from "../../../lib/ads";
 
 export async function GET() {
   const content = await getSiteContent();
@@ -24,6 +25,7 @@ export async function PUT(request: NextRequest) {
       description: sanitizeRichText(item.description),
       faqs: normalizeFaqs(item.faqs),
     })),
+    ads: normalizeAds(body.ads),
     companyFaqSection: {
       title: typeof body.companyFaqSection?.title === "string" ? body.companyFaqSection.title : "",
       description: typeof body.companyFaqSection?.description === "string" ? body.companyFaqSection.description : "",

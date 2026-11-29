@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { FaPhone, FaEnvelope, FaWhatsapp, FaThLarge, FaList, FaMapMarkerAlt } from "react-icons/fa";
-import { useRouter } from "next/navigation";
+import { FaPhone, FaEnvelope, FaWhatsapp, FaThLarge, FaList, FaHeart, FaRegHeart } from "react-icons/fa";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useSiteContent } from "../hooks/useSiteContent";
+import PropertyCard from "../components/PropertyCard";
+import { useFavorites } from "../hooks/useFavorites";
 import { toTelHref, toWhatsAppHref } from "../../lib/contactLinks";
 
 const CALL_NUMBERS = ["+255659740712", "+255659741770"];
@@ -40,9 +41,9 @@ function inferPropertyType(title: string, description: string) {
 }
 
 export default function PropertiesPage() {
-  const router = useRouter();
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [propertyImageIndexes, setPropertyImageIndexes] = useState<Record<number, number>>({});
+  const [savedOnly, setSavedOnly] = useState(false);
+  const { favorites } = useFavorites();
   const [emailModalPropertyId, setEmailModalPropertyId] = useState<number | null>(null);
   const [callModalOpen, setCallModalOpen] = useState(false);
   const [galleryModalPropertyId, setGalleryModalPropertyId] = useState<number | null>(null);
@@ -106,6 +107,7 @@ export default function PropertiesPage() {
 
   const filteredProperties = useMemo(() => {
     const matches = enhancedProperties.filter((property) => {
+      if (savedOnly && !favorites.includes(property.id)) return false;
       if (categoryFilter !== ALL_CATEGORIES && property.status !== categoryFilter) return false;
       if (cityFilter !== ALL_CITIES && property.city !== cityFilter) return false;
       if (requestedType.length > 0 && inferPropertyType(property.title, property.description) !== requestedType) return false;
@@ -122,10 +124,7 @@ export default function PropertiesPage() {
     });
 
     return matches;
-  }, [enhancedProperties, categoryFilter, cityFilter, requestedActive, requestedLocation, requestedType, sortBy]);
-
-  const getMapUrl = (location: string, mapUrl?: string) =>
-    mapUrl?.trim() || `https://maps.google.com/?q=${encodeURIComponent(location)}`;
+  }, [enhancedProperties, categoryFilter, cityFilter, requestedActive, requestedLocation, requestedType, sortBy, savedOnly, favorites]);
 
   const getPropertyImages = (images?: string[], image?: string) => {
     const gallery = (images ?? []).filter((item) => typeof item === "string" && item.trim().length > 0);
@@ -141,22 +140,6 @@ export default function PropertiesPage() {
     }
 
     window.alert(`No video available for ${title || "this property"}.`);
-  };
-
-  const goToNextPropertyImage = (propertyId: number, totalImages: number) => {
-    if (totalImages <= 1) return;
-    setPropertyImageIndexes((prev) => ({
-      ...prev,
-      [propertyId]: ((prev[propertyId] ?? 0) + 1) % totalImages,
-    }));
-  };
-
-  const goToPrevPropertyImage = (propertyId: number, totalImages: number) => {
-    if (totalImages <= 1) return;
-    setPropertyImageIndexes((prev) => ({
-      ...prev,
-      [propertyId]: ((prev[propertyId] ?? 0) - 1 + totalImages) % totalImages,
-    }));
   };
 
   const selectedEmailProperty = useMemo(
@@ -269,7 +252,7 @@ export default function PropertiesPage() {
       <Navbar forceWhite />
       <div style={{ paddingTop: "70px", backgroundColor: "#f5f5f5", minHeight: "100vh" }}>
       {/* Page content */}
-      <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "clamp(20px, 4vw, 32px) clamp(14px, 3vw, 24px)" }}>
+      <div style={{ maxWidth: "1360px", margin: "0 auto", padding: "clamp(20px, 4vw, 32px) clamp(14px, 3vw, 24px)" }}>
         {/* Breadcrumb */}
         <div style={{ fontSize: "clamp(11px, 2vw, 13px)", color: "#888", marginBottom: "16px" }}>
           <a href="/" style={{ color: "#333", textDecoration: "none" }}>Home</a>
@@ -359,6 +342,15 @@ export default function PropertiesPage() {
             <option value="Newest">Newest</option>
             <option value="Oldest">Oldest</option>
           </select>
+          <button
+            type="button"
+            className={`saved-toggle${savedOnly ? " is-on" : ""}`}
+            onClick={() => setSavedOnly((value) => !value)}
+            aria-pressed={savedOnly}
+          >
+            {savedOnly ? <FaHeart size={13} aria-hidden="true" /> : <FaRegHeart size={13} aria-hidden="true" />}
+            Saved ({favorites.length})
+          </button>
           {/* View toggle */}
           <div style={{ marginLeft: "auto", display: "flex", gap: "clamp(4px, 1vw, 6px)", flex: "0 1 auto" }}>
             <button
@@ -393,93 +385,16 @@ export default function PropertiesPage() {
         </div>
 
         {/* Properties grid */}
-        <div
-          className="properties-page-grid"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "24px",
-            alignItems: "flex-start",
-          }}
-        >
-          {filteredProperties.map((p) => {
-            const propertyMapUrl = getMapUrl(p.location, p.mapUrl);
-            const propertyImages = getPropertyImages(p.images, p.image);
-            const currentImageIndex = propertyImages.length > 0 ? (propertyImageIndexes[p.id] ?? 0) % propertyImages.length : 0;
-            const currentImage = propertyImages[currentImageIndex] ?? p.image;
-
-            return (
-              <div
-                key={p.id}
-                role="link"
-                tabIndex={0}
-                onClick={() => router.push(`/properties/${p.id}`)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    router.push(`/properties/${p.id}`);
-                  }
-                }}
-                style={{
-                  backgroundColor: "#fff",
-                  borderRadius: "12px",
-                  overflow: "hidden",
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
-                  display: "flex",
-                  flexDirection: "column",
-                  minHeight: viewMode === "grid" ? "420px" : "auto",
-                  flex: viewMode === "grid" ? "1 1 clamp(280px, 100%, 320px)" : "1 1 100%",
-                  maxWidth: viewMode === "grid" ? "calc((100% - 48px) / 3)" : "100%",
-                  cursor: "pointer",
-                  outline: "none",
-                }}
-              >
-                <div style={{ position: "relative", height: viewMode === "grid" ? "220px" : "240px" }}>
-                  <div style={{ width: "100%", height: "100%", backgroundImage: `url('${currentImage}')`, backgroundSize: "cover", backgroundPosition: "center" }} />
-                  {/* Best Deal badge removed */}
-                </div>
-                <div style={{ padding: "16px", display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
-                  <div>
-                    <p style={{ margin: 0, color: "#111827", fontSize: "18px", fontWeight: 800 }}>{p.price}</p>
-                    <p className="property-card-title" title={p.title} style={{ margin: "4px 0 0", color: "#4b5563", fontSize: "15px", fontWeight: 700 }}>{p.title}</p>
-                  </div>
-                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap", color: "#374151", fontSize: 13, fontWeight: 600 }}>
-                    <span>Bed {p.beds}</span>
-                    <span>Bath {p.baths}</span>
-                    <span>Size {p.size.toLocaleString()} m²</span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#555", fontSize: 13 }}>
-                    <FaMapMarkerAlt color="#c49a6c" size={13} />
-                    <span className="property-card-location" style={{ lineHeight: 1.5 }}>{p.location}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      router.push(`/properties/${p.id}`);
-                    }}
-                    style={{
-                      marginTop: "auto",
-                      border: "none",
-                      borderRadius: "999px",
-                      padding: "10px 16px",
-                      background: "#c49a6c",
-                      color: "#fff",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      alignSelf: "flex-start",
-                    }}
-                  >
-                    Show More
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+        <div className={viewMode === "grid" ? "pc-grid" : "pc-list"}>
+          {filteredProperties.map((p) => (
+            <PropertyCard key={p.id} property={p} layout={viewMode} />
+          ))}
         </div>
         {filteredProperties.length === 0 ? (
           <p style={{ marginTop: "18px", color: "#666", fontSize: "14px" }}>
-            No properties match the selected filters.
+            {savedOnly && favorites.length === 0
+              ? "You have not saved any properties yet. Tap the heart on a property to save it."
+              : "No properties match the selected filters."}
           </p>
         ) : null}
       </div>

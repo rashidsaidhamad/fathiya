@@ -1,26 +1,24 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSiteContent } from "../hooks/useSiteContent";
 
 const stats = [
   {
-    value: "3,420",
     numeric: 3420,
     suffix: "",
-    label: "Inventory who are commited to their management tasks",
+    label: "Inventory who are committed to their management tasks",
   },
   {
-    value: "2.73%",
     numeric: 2.73,
     suffix: "%",
     decimal: true,
     label: "Average mortgage rate paid by buyers who use our services",
   },
   {
-    value: "5,378",
     numeric: 5378,
     suffix: "",
-    label: "Sales closed are commited to their management tasks",
+    label: "Sales closed are committed to their management tasks",
   },
 ];
 
@@ -53,9 +51,7 @@ function AnimatedNumber({ numeric, suffix, decimal }: { numeric: number; suffix:
     return () => observer.disconnect();
   }, [numeric]);
 
-  const formatted = decimal
-    ? display.toFixed(2)
-    : Math.round(display).toLocaleString();
+  const formatted = decimal ? display.toFixed(2) : Math.round(display).toLocaleString();
 
   return <span ref={ref}>{formatted}{suffix}</span>;
 }
@@ -81,18 +77,10 @@ export default function VideoStatsSection() {
 
   return (
     <>
-      {/* Video Section */}
-      <section
-        className="video-root"
-        style={{
-          position: "relative",
-          height: "460px",
-          overflow: "hidden",
-          display: "flex",
-        }}
-      >
+      <section className="h-video">
         {videoSrc && !videoFailed ? (
           <video
+            className="h-video__media"
             src={videoSrc}
             autoPlay
             muted
@@ -103,130 +91,49 @@ export default function VideoStatsSection() {
             onError={() => setVideoFailed(true)}
             onTimeUpdate={handleVideoTimeUpdate}
             onLoadedMetadata={(e) => {
-              const video = e.currentTarget;
-              video.play().catch(() => {
-                console.log("Video autoplay blocked on this device");
+              e.currentTarget.play().catch(() => {
+                // Autoplay can be blocked; the poster image stays visible.
               });
             }}
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              filter: "brightness(0.5)",
-            } as React.CSSProperties & { WebkitPlaysinline?: string }}
-            data-webkit-playsinline="true"
+            aria-hidden="true"
           />
         ) : (
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              backgroundImage:
-                `url('${content.videoSection.backgroundImage}')`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              filter: "brightness(0.5)",
-            }}
-          />
+          <div className="h-video__media" style={{ backgroundImage: `url('${posterImage}')` }} aria-hidden="true" />
         )}
-        <div
-          className="video-overlay-card"
-          style={{
-            position: "absolute",
-            left: "42px",
-            bottom: "36px",
-            zIndex: 5,
-            textAlign: "left",
-            color: "#fff",
-            backgroundColor: "rgba(10, 16, 28, 0.52)",
-            border: "1px solid rgba(255,255,255,0.24)",
-            borderRadius: "16px",
-            padding: "30px 36px",
-            backdropFilter: "blur(3px)",
-            maxWidth: "620px",
-            boxShadow: "0 16px 45px rgba(0,0,0,0.35)",
-            display: "grid",
-            gap: "14px",
-          }}
-        >
-          <p
-            style={{
-              fontSize: "10px",
-              letterSpacing: "3px",
-              textTransform: "uppercase",
-              margin: 0,
-              color: "#d8c3a5",
-              fontWeight: 700,
-            }}
-          >
-            Archipelago Real Estate
-          </p>
-          <h2
-            style={{
-              fontSize: "40px",
-              fontFamily: "Georgia, serif",
-              fontWeight: 700,
-              margin: "2px 0 4px",
-              lineHeight: 1.2,
-            }}
-          >
-            Zanzibar Real Estate Business
-          </h2>
-          <p style={{ margin: 0, fontSize: "14px", color: "#e5e7eb", lineHeight: 1.7 }}>
-            Trusted property advisory for buying, selling, and investment opportunities across Zanzibar.
-          </p>
-          <a
-            href="/contact"
-            style={{
-              display: "inline-block",
-              width: "fit-content",
-              textDecoration: "none",
-              backgroundColor: "#c49a6c",
-              color: "#fff",
-              fontSize: "13px",
-              fontWeight: 700,
-              letterSpacing: "0.8px",
-              textTransform: "uppercase",
-              padding: "11px 18px",
-              borderRadius: "8px",
-            }}
-          >
-            Start Now
-          </a>
+        <div className="h-video__shade" aria-hidden="true" />
+
+        <div className="h-container h-video__inner">
+          <div className="h-video__copy">
+            <p className="h-eyebrow">Archipelago Real Estate</p>
+            <h2 className="h-title">Zanzibar Real Estate Business</h2>
+            <p className="h-lead">
+              Trusted property advisory for buying, selling, and investment opportunities across Zanzibar.
+            </p>
+            <div className="h-actions">
+              <Link href="/contact" className="h-btn h-btn--primary">
+                Start now
+              </Link>
+              <Link href="/properties" className="h-btn h-btn--light">
+                View listings
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Stats Bar */}
-      <section
-        className="video-stats-row"
-        style={{
-          backgroundColor: "#1a1e2e",
-          padding: "48px clamp(18px, 6vw, 80px)",
-          display: "flex",
-          justifyContent: "center",
-          gap: "80px",
-        }}
-      >
-        {stats.map((stat, i) => (
-          <div key={i} style={{ textAlign: "center", maxWidth: "220px" }}>
-            <p
-              style={{
-                fontSize: "48px",
-                color: "#c49a6c",
-                fontWeight: 700,
-                fontFamily: "Georgia, serif",
-                marginBottom: "12px",
-              }}
-            >
-              <AnimatedNumber numeric={stat.numeric} suffix={stat.suffix} decimal={stat.decimal} />
-            </p>
-            <p style={{ color: "#ffffff", fontSize: "14px", lineHeight: 1.7 }}>
-              {stat.label}
-            </p>
+      <section className="h-stats" aria-label="Key figures">
+        <div className="h-container">
+          <div className="h-stats__card">
+            {stats.map((stat) => (
+              <div key={stat.label} className="h-stat">
+                <p className="h-stat__value">
+                  <AnimatedNumber numeric={stat.numeric} suffix={stat.suffix} decimal={stat.decimal} />
+                </p>
+                <p className="h-stat__label">{stat.label}</p>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
       </section>
     </>
   );

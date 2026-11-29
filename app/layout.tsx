@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
+import { Manrope, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import "./home.css";
 import LoadingScreen from "./components/LoadingScreen";
+import FloatingContactButtons from "./components/FloatingContactButtons";
+
+const sans = Manrope({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const serif = Playfair_Display({ subsets: ["latin"], variable: "--font-serif", display: "swap" });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -31,10 +37,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
       <body style={{ margin: 0, padding: 0 }} suppressHydrationWarning>
         <LoadingScreen />
         {children}
+        <FloatingContactButtons />
       </body>
     </html>
   );

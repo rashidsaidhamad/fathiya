@@ -7,6 +7,7 @@ import TestimonialsSection from "./components/TestimonialsSection";
 import BlogSection from "./components/BlogSection";
 import ContactSection from "./components/ContactSection";
 import Footer from "./components/Footer";
+import AdSection from "./components/AdSection";
 
 export default function Home() {
   return (
@@ -16,6 +17,7 @@ export default function Home() {
       <AboutSection />
       <PropertiesSection />
       <VideoStatsSection />
+      <AdSection placement="home" />
       <TestimonialsSection />
       <BlogSection />
       <ContactSection />

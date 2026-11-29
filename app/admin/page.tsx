@@ -2,11 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ArticleItem, BlogSidebarItem, CompanyFaqSection, CompanyTeamMember, CompanyTestimonialItem, ContactSubmission, PropertyItem, SiteContent } from "../../lib/siteContent";
-import { defaultSiteContent } from "../../lib/siteContent";
+import type { AdItem, AdPlacement, ArticleItem, BlogSidebarItem, CompanyFaqSection, CompanyTeamMember, CompanyTestimonialItem, ContactSubmission, PropertyItem, SiteContent } from "../../lib/siteContent";
+import { adPlacements, defaultSiteContent } from "../../lib/siteContent";
 import RichTextEditor from "../components/RichTextEditor";
 import FaqEditor from "../components/FaqEditor";
-type AdminSection = "home" | "properties" | "company" | "blog" | "contact";
+type AdminSection = "home" | "properties" | "company" | "blog" | "ads" | "contact";
+
+const adPlacementLabels: Record<AdPlacement, string> = {
+  home: "Home page",
+  blog: "Blog pages",
+  property: "Property pages",
+};
 
 function JsonEditor({
   label,
@@ -109,6 +115,7 @@ export default function AdminPage() {
     { key: "properties", label: "Properties" },
     { key: "company", label: "Our Company" },
     { key: "blog", label: "Blog" },
+    { key: "ads", label: "Ads" },
     { key: "contact", label: "Contact Us" },
   ];
 
@@ -774,6 +781,73 @@ export default function AdminPage() {
     }));
   }
 
+  function updateAd(index: number, patch: Partial<AdItem>) {
+    setContent((prev) => ({
+      ...prev,
+      ads: (prev.ads ?? []).map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
+    }));
+  }
+
+  function addAd() {
+    const nextId = Math.max(0, ...(content.ads ?? []).map((item) => item.id)) + 1;
+    setContent((prev) => ({
+      ...prev,
+      ads: [
+        ...(prev.ads ?? []),
+        {
+          id: nextId,
+          enabled: true,
+          title: "New Ad",
+          text: "",
+          image: "",
+          linkUrl: "",
+          buttonLabel: "Learn more",
+          placements: ["home"],
+        },
+      ],
+    }));
+  }
+
+  function removeAd(index: number) {
+    setContent((prev) => ({
+      ...prev,
+      ads: (prev.ads ?? []).filter((_, itemIndex) => itemIndex !== index),
+    }));
+  }
+
+  function moveAd(index: number, direction: -1 | 1) {
+    setContent((prev) => {
+      const next = [...(prev.ads ?? [])];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...prev, ads: next };
+    });
+  }
+
+  function toggleAdPlacement(index: number, placement: AdPlacement) {
+    const current = content.ads?.[index];
+    if (!current) return;
+    const placements = current.placements.includes(placement)
+      ? current.placements.filter((item) => item !== placement)
+      : adPlacements.filter((item) => item === placement || current.placements.includes(item));
+    updateAd(index, { placements });
+  }
+
+  async function handleAdImageUpload(index: number, file: File | null) {
+    if (!file) return;
+    setStatus("Preparing image...");
+    showUploadDialog(file, async (preparedFile) => {
+      try {
+        const url = await uploadAsset(preparedFile);
+        updateAd(index, { image: url });
+        setStatus("Ad image uploaded. Save all changes to publish.");
+      } catch (error) {
+        setStatus((error as Error).message || "Ad image upload failed");
+      }
+    });
+  }
+
   function removeArticle(index: number) {
     setContent((prev) => ({
       ...prev,
@@ -1044,6 +1118,7 @@ export default function AdminPage() {
                       ["Hero Eyebrow", "heroEyebrow"],
                       ["Hero Title Line 1", "heroTitleLine1"],
                       ["Hero Title Line 2", "heroTitleLine2"],
+                      ["Hero Subtitle", "heroSubtitle"],
                       ["Hero Background Image", "heroBackgroundImage"],
                       ["About Badge", "aboutBadge"],
                       ["About Title Line 1", "aboutTitleLine1"],
@@ -1060,6 +1135,8 @@ export default function AdminPage() {
                       ["Blog Badge", "blogBadge"],
                       ["Blog Title", "blogTitle"],
                       ["Blog Description", "blogDescription"],
+                      ["Copyright Year (empty = current year)", "copyrightYear"],
+                      ["Copyright Name", "copyrightName"],
                     ] as const).map(([label, key]) => (
                       <label key={key} style={{ display: "grid", gap: "6px" }}>
                         <span style={{ fontSize: "13px", color: "#444", fontWeight: 600 }}>{label}</span>
@@ -1980,6 +2057,136 @@ export default function AdminPage() {
                   </div>
                 </section>
               </>
+            )}
+
+            {activeSection === "ads" && (
+              <section style={{ backgroundColor: "#fff", borderRadius: "14px", padding: "20px 22px", boxShadow: "0 4px 22px rgba(0,0,0,0.06)", display: "grid", gap: "14px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: "20px", color: "#111827" }}>Ads</h2>
+                    <p style={{ margin: "6px 0 0", color: "#6b7280", fontSize: "13px" }}>
+                      Sponsored cards shown on the pages you tick. Ads that are switched off or have no pages ticked are hidden.
+                    </p>
+                  </div>
+                  <button onClick={addAd} style={{ border: "1px solid #b7844c", backgroundColor: "#fff", color: "#b7844c", borderRadius: "8px", padding: "8px 14px", fontWeight: 600, cursor: "pointer" }}>
+                    Add Ad
+                  </button>
+                </div>
+
+                {(content.ads ?? []).length === 0 ? (
+                  <p style={{ margin: 0, fontSize: "13px", color: "#6b7280" }}>No ads yet. Click Add Ad to create one.</p>
+                ) : null}
+
+                <div style={{ display: "grid", gap: "14px" }}>
+                  {(content.ads ?? []).map((ad, index) => (
+                    <article key={ad.id} style={{ border: "1px solid #e5e7eb", borderRadius: "12px", padding: "14px", display: "grid", gap: "12px", backgroundColor: ad.enabled ? "#fff" : "#f9fafb" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                          <p style={{ margin: 0, fontWeight: 700, color: "#374151" }}>Ad #{ad.id}</p>
+                          <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: ad.enabled ? "#166534" : "#6b7280", fontWeight: 600, cursor: "pointer" }}>
+                            <input type="checkbox" checked={ad.enabled} onChange={(e) => updateAd(index, { enabled: e.target.checked })} />
+                            {ad.enabled ? "Showing" : "Hidden"}
+                          </label>
+                        </div>
+                        <div style={{ display: "flex", gap: "6px" }}>
+                          <button type="button" title="Move up" disabled={index === 0} onClick={() => moveAd(index, -1)} style={{ border: "1px solid #d1d5db", backgroundColor: "#fff", color: "#374151", borderRadius: "6px", padding: "6px 8px", fontWeight: 600, cursor: index === 0 ? "not-allowed" : "pointer", opacity: index === 0 ? 0.5 : 1 }}>
+                            ↑
+                          </button>
+                          <button type="button" title="Move down" disabled={index === (content.ads ?? []).length - 1} onClick={() => moveAd(index, 1)} style={{ border: "1px solid #d1d5db", backgroundColor: "#fff", color: "#374151", borderRadius: "6px", padding: "6px 8px", fontWeight: 600, cursor: index === (content.ads ?? []).length - 1 ? "not-allowed" : "pointer", opacity: index === (content.ads ?? []).length - 1 ? 0.5 : 1 }}>
+                            ↓
+                          </button>
+                          <button onClick={() => removeAd(index)} style={{ border: "1px solid #fecaca", backgroundColor: "#fff1f2", color: "#b91c1c", borderRadius: "8px", padding: "6px 10px", cursor: "pointer" }}>
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "10px" }}>
+                        {([
+                          ["Title", "title", "e.g. Zanzibar Sunset Tours"],
+                          ["Button Text", "buttonLabel", "e.g. Book now"],
+                          ["Link (website, WhatsApp, or page)", "linkUrl", "https://example.com"],
+                          ["Image URL", "image", "Paste a link or upload below"],
+                        ] as const).map(([label, key, placeholder]) => (
+                          <label key={key} style={{ display: "grid", gap: "6px" }}>
+                            <span style={{ fontSize: "12px", color: "#555", fontWeight: 600 }}>{label}</span>
+                            <input
+                              value={ad[key]}
+                              placeholder={placeholder}
+                              onChange={(e) => updateAd(index, { [key]: e.target.value } as Partial<AdItem>)}
+                              style={{ border: "1px solid #d1d5db", borderRadius: "8px", padding: "9px 10px", fontSize: "13px" }}
+                            />
+                          </label>
+                        ))}
+                      </div>
+
+                      <label style={{ display: "grid", gap: "6px" }}>
+                        <span style={{ fontSize: "12px", color: "#555", fontWeight: 600 }}>Short Text</span>
+                        <textarea
+                          value={ad.text}
+                          onChange={(e) => updateAd(index, { text: e.target.value })}
+                          rows={2}
+                          style={{ border: "1px solid #d1d5db", borderRadius: "8px", padding: "10px", fontSize: "13px", resize: "vertical" }}
+                        />
+                      </label>
+
+                      <div style={{ display: "grid", gap: "6px" }}>
+                        <span style={{ fontSize: "12px", color: "#555", fontWeight: 600 }}>Show on</span>
+                        <div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>
+                          {adPlacements.map((placement) => (
+                            <label key={placement} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#374151", cursor: "pointer" }}>
+                              <input type="checkbox" checked={ad.placements.includes(placement)} onChange={() => toggleAdPlacement(index, placement)} />
+                              {adPlacementLabels[placement]}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div style={{ border: "1px solid #e5e7eb", borderRadius: "10px", padding: "12px", backgroundColor: "#f9fafb", display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                        <div
+                          style={{
+                            width: "160px",
+                            aspectRatio: "16 / 9",
+                            borderRadius: "8px",
+                            border: "1px solid #e5e7eb",
+                            backgroundColor: "#fff",
+                            backgroundImage: ad.image ? `url('${ad.image}')` : "none",
+                            backgroundSize: "cover",
+                            backgroundPosition: "center",
+                          }}
+                        />
+                        <label style={{ display: "grid", gap: "6px", flex: "1 1 220px" }}>
+                          <span style={{ fontSize: "12px", color: "#4b5563", fontWeight: 600 }}>Upload Ad Image (best in landscape 16:9)</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleAdImageUpload(index, e.target.files?.[0] ?? null)}
+                            style={{ border: "1px solid #d1d5db", borderRadius: "8px", padding: "8px", fontSize: "12px", backgroundColor: "#fff" }}
+                          />
+                        </label>
+                        {ad.image ? (
+                          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              onClick={() => openMediaPreview(ad.image, "image", `Ad ${ad.id} image`)}
+                              style={{ border: "1px solid #d1d5db", backgroundColor: "#fff", color: "#374151", borderRadius: "8px", padding: "8px 12px", fontWeight: 600, cursor: "pointer" }}
+                            >
+                              Preview
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateAd(index, { image: "" })}
+                              style={{ border: "1px solid #fecaca", backgroundColor: "#fff1f2", color: "#b91c1c", borderRadius: "8px", padding: "8px 12px", fontWeight: 600, cursor: "pointer" }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
             )}
 
             {activeSection === "contact" && (

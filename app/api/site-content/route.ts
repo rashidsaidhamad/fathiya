@@ -6,6 +6,11 @@ import type { NextRequest } from "next/server";
 import { sanitizeRichText } from "../../../lib/sanitizeRichText";
 import { normalizeFaqs } from "../../../lib/richText";
 import { normalizeAds } from "../../../lib/ads";
+import { normalizeTours } from "../../../lib/tours";
+
+function imageList(value: unknown) {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim().length > 0).map((item) => item.trim()).slice(0, 20) : [];
+}
 
 export async function GET() {
   const content = await getSiteContent();
@@ -26,6 +31,18 @@ export async function PUT(request: NextRequest) {
       faqs: normalizeFaqs(item.faqs),
     })),
     ads: normalizeAds(body.ads),
+    homePage: {
+      ...body.homePage,
+      heroSlides: imageList(body.homePage?.heroSlides),
+    },
+    toursHeroImages: imageList(body.toursHeroImages),
+    tours: normalizeTours(body.tours).map((tour) => ({ ...tour, description: sanitizeRichText(tour.description) })),
+    chatbot: {
+      enabled: body.chatbot?.enabled !== false,
+      saveHistory: body.chatbot?.saveHistory !== false,
+      name: typeof body.chatbot?.name === "string" ? body.chatbot.name.slice(0, 80) : "",
+      greeting: typeof body.chatbot?.greeting === "string" ? body.chatbot.greeting.slice(0, 500) : "",
+    },
     companyFaqSection: {
       title: typeof body.companyFaqSection?.title === "string" ? body.companyFaqSection.title : "",
       description: typeof body.companyFaqSection?.description === "string" ? body.companyFaqSection.description : "",

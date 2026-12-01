@@ -24,6 +24,7 @@ export type HomePageContent = {
   heroTitleLine1: string;
   heroTitleLine2: string;
   heroSubtitle: string;
+  heroSlides: string[];
   heroBackgroundImage: string;
   aboutBadge: string;
   aboutTitleLine1: string;
@@ -106,6 +107,16 @@ export type CompanyFaqSection = {
   items: FaqItem[];
 };
 
+export type { TourItem, TourStop } from "./tours";
+import type { TourItem } from "./tours";
+
+export type ChatbotSettings = {
+  enabled: boolean;
+  saveHistory: boolean;
+  name: string;
+  greeting: string;
+};
+
 export const adPlacements = ["home", "blog", "property"] as const;
 export type AdPlacement = (typeof adPlacements)[number];
 
@@ -158,6 +169,9 @@ export type SiteContent = {
   companyTestimonials: CompanyTestimonialItem[];
   companyFaqSection: CompanyFaqSection;
   ads: AdItem[];
+  chatbot: ChatbotSettings;
+  tours: TourItem[];
+  toursHeroImages: string[];
   blogSidebarItems: BlogSidebarItem[];
   testimonials: TestimonialItem[];
   articles: ArticleItem[];
@@ -199,6 +213,7 @@ export const defaultSiteContent: SiteContent = {
     heroTitleLine1: "Your Future Home",
     heroTitleLine2: "Starts Here",
     heroSubtitle: "Land, homes and investment properties across Zanzibar, with full legal and ZIPA support from start to finish.",
+    heroSlides: [],
     heroBackgroundImage: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1800&q=80",
     aboutBadge: "ABOUT US",
     aboutTitleLine1: "Find Your Perfect Property",
@@ -409,6 +424,14 @@ export const defaultSiteContent: SiteContent = {
     ],
   },
   ads: [],
+  tours: [],
+  toursHeroImages: [],
+  chatbot: {
+    enabled: true,
+    saveHistory: true,
+    name: "Archipelago Assistant",
+    greeting: "Hi! I am the Archipelago assistant. Ask me about our properties, buying land in Zanzibar, or ZIPA approval for foreign investors.",
+  },
   blogSidebarItems: [
     {
       id: 1,

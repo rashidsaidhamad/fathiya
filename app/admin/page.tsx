@@ -2,11 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { AdItem, AdPlacement, ArticleItem, BlogSidebarItem, CompanyFaqSection, CompanyTeamMember, CompanyTestimonialItem, ContactSubmission, PropertyItem, SiteContent } from "../../lib/siteContent";
+import type { AdItem, AdPlacement, ChatbotSettings, ArticleItem, BlogSidebarItem, CompanyFaqSection, CompanyTeamMember, CompanyTestimonialItem, ContactSubmission, PropertyItem, SiteContent } from "../../lib/siteContent";
 import { adPlacements, defaultSiteContent } from "../../lib/siteContent";
+import type { ChatConversation } from "../../lib/chatStore";
+import { slugify, type TourBooking, type TourBookingStatus, type TourItem } from "../../lib/tours";
+import { toWhatsAppHref } from "../../lib/contactLinks";
 import RichTextEditor from "../components/RichTextEditor";
 import FaqEditor from "../components/FaqEditor";
-type AdminSection = "home" | "properties" | "company" | "blog" | "ads" | "contact";
+import SlideImagesEditor from "../components/SlideImagesEditor";
+type AdminSection = "home" | "properties" | "tours" | "tourBookings" | "company" | "blog" | "ads" | "chatbot" | "contact";
 
 const adPlacementLabels: Record<AdPlacement, string> = {
   home: "Home page",
@@ -59,6 +63,12 @@ export default function AdminPage() {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [imageUploadMode, setImageUploadMode] = useState<"resize" | "crop">("resize");
   const [imageCropRatio, setImageCropRatio] = useState<"square" | "landscape" | "portrait">("square");
+  const [chatStatus, setChatStatus] = useState<{ configured: boolean; model: string } | null>(null);
+  const [chatConversations, setChatConversations] = useState<ChatConversation[] | null>(null);
+  const [openConversationId, setOpenConversationId] = useState<string | null>(null);
+  const [conversationSearch, setConversationSearch] = useState("");
+  const [tourBookings, setTourBookings] = useState<TourBooking[] | null>(null);
+  const [bookingFilter, setBookingFilter] = useState<"all" | TourBookingStatus>("all");
   const [mediaPreview, setMediaPreview] = useState<{
     url: string;
     kind: "image" | "video";
@@ -90,6 +100,171 @@ export default function AdminPage() {
       });
   }, []);
 
+  useEffect(() => {
+    if (activeSection !== "chatbot" || chatStatus) return;
+    fetch("/api/chat")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { configured: boolean; model: string } | null) => {
+        if (data) setChatStatus(data);
+      })
+      .catch(() => {
+        // Status is informational only.
+      });
+  }, [activeSection, chatStatus]);
+
+  useEffect(() => {
+    if (activeSection !== "chatbot" || chatConversations) return;
+    fetch("/api/admin/chat-conversations")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: ChatConversation[]) => setChatConversations(Array.isArray(data) ? data : []))
+      .catch(() => setChatConversations([]));
+  }, [activeSection, chatConversations]);
+
+  async function deleteConversation(id?: string) {
+    const confirmed = window.confirm(id ? "Delete this conversation?" : "Delete ALL saved conversations? This cannot be undone.");
+    if (!confirmed) return;
+    const response = await fetch(`/api/admin/chat-conversations${id ? `?id=${encodeURIComponent(id)}` : ""}`, { method: "DELETE" });
+    if (!response.ok) {
+      window.alert("Could not delete. Please try again.");
+      return;
+    }
+    setChatConversations((prev) => (id ? (prev ?? []).filter((item) => item.id !== id) : []));
+    if (!id || openConversationId === id) setOpenConversationId(null);
+  }
+
+  useEffect(() => {
+    if (activeSection !== "tourBookings" || tourBookings) return;
+    fetch("/api/tour-bookings")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: TourBooking[]) => setTourBookings(Array.isArray(data) ? data : []))
+      .catch(() => setTourBookings([]));
+  }, [activeSection, tourBookings]);
+
+  async function setTourBookingStatus(id: string, status: TourBookingStatus) {
+    const response = await fetch("/api/tour-bookings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    if (!response.ok) {
+      window.alert("Could not update the booking. Please try again.");
+      return;
+    }
+    setTourBookings((prev) => (prev ?? []).map((item) => (item.id === id ? { ...item, status } : item)));
+  }
+
+  async function removeTourBooking(id: string) {
+    if (!window.confirm("Delete this booking request?")) return;
+    const response = await fetch(`/api/tour-bookings?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!response.ok) {
+      window.alert("Could not delete. Please try again.");
+      return;
+    }
+    setTourBookings((prev) => (prev ?? []).filter((item) => item.id !== id));
+  }
+
+  function updateTour(index: number, patch: Partial<TourItem>) {
+    setContent((prev) => ({
+      ...prev,
+      tours: (prev.tours ?? []).map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
+    }));
+  }
+
+  function addTour() {
+    const nextId = Math.max(0, ...(content.tours ?? []).map((item) => item.id)) + 1;
+    setContent((prev) => ({
+      ...prev,
+      tours: [
+        ...(prev.tours ?? []),
+        {
+          id: nextId,
+          enabled: true,
+          slug: `new-tour-${nextId}`,
+          title: "New Tour",
+          category: "",
+          summary: "",
+          description: "",
+          images: [],
+          price: "",
+          priceNote: "per person",
+          duration: "",
+          meetingPoint: "",
+          groupSize: "",
+          included: [],
+          excluded: [],
+          itinerary: [],
+          faqs: [],
+        },
+      ],
+    }));
+  }
+
+  function removeTour(index: number) {
+    if (!window.confirm("Remove this tour? Click Save All Changes afterwards to publish.")) return;
+    setContent((prev) => ({ ...prev, tours: (prev.tours ?? []).filter((_, itemIndex) => itemIndex !== index) }));
+  }
+
+  function moveTour(index: number, direction: -1 | 1) {
+    setContent((prev) => {
+      const next = [...(prev.tours ?? [])];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...prev, tours: next };
+    });
+  }
+
+  async function handleTourImagesUpload(index: number, files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const list = Array.from(files);
+    setStatus("Preparing images...");
+    showUploadDialog(list[0], async () => {
+      try {
+        const uploaded = await Promise.all(
+          list.map(async (file) => uploadAsset(await prepareImageForUpload(file, uploadDialogMode, uploadDialogRatio))),
+        );
+        const current = content.tours?.[index]?.images ?? [];
+        updateTour(index, { images: Array.from(new Set([...current, ...uploaded])) });
+        setStatus("Tour images uploaded. Save all changes to publish.");
+      } catch (error) {
+        setStatus((error as Error).message || "Tour image upload failed");
+      }
+    });
+  }
+
+  function moveTourImage(index: number, imageIndex: number, direction: -1 | 1) {
+    const images = [...(content.tours?.[index]?.images ?? [])];
+    const target = imageIndex + direction;
+    if (target < 0 || target >= images.length) return;
+    [images[imageIndex], images[target]] = [images[target], images[imageIndex]];
+    updateTour(index, { images });
+  }
+
+  function uploadSlideImages(files: FileList, onDone: (urls: string[]) => void) {
+    const list = Array.from(files);
+    setStatus("Preparing images...");
+    showUploadDialog(list[0], async () => {
+      try {
+        const urls = await Promise.all(list.map(async (file) => uploadAsset(await prepareImageForUpload(file, uploadDialogMode, uploadDialogRatio))));
+        onDone(urls);
+        setStatus("Slideshow photos uploaded. Save all changes to publish.");
+      } catch (error) {
+        setStatus((error as Error).message || "Slideshow photo upload failed");
+      }
+    });
+  }
+
+  function updateHeroSlides(slides: string[]) {
+    setContent((prev) => ({ ...prev, homePage: { ...prev.homePage, heroSlides: slides } }));
+  }
+
+  function updateChatbot(patch: Partial<ChatbotSettings>) {
+    setContent((prev) => ({
+      ...prev,
+      chatbot: { ...(prev.chatbot ?? defaultSiteContent.chatbot), ...patch },
+    }));
+  }
+
   const leadStats = useMemo(() => {
     const home = submissions.filter((item) => item.source === "home").length;
     const contact = submissions.filter((item) => item.source === "contact").length;
@@ -113,9 +288,12 @@ export default function AdminPage() {
   const sidebarItems: Array<{ key: AdminSection; label: string }> = [
     { key: "home", label: "Home" },
     { key: "properties", label: "Properties" },
+    { key: "tours", label: "Tours" },
+    { key: "tourBookings", label: "Tour bookings" },
     { key: "company", label: "Our Company" },
     { key: "blog", label: "Blog" },
     { key: "ads", label: "Ads" },
+    { key: "chatbot", label: "Chatbot" },
     { key: "contact", label: "Contact Us" },
   ];
 
@@ -1211,6 +1389,13 @@ export default function AdminPage() {
                         </button>
                       </div>
                     ) : null}
+                    <SlideImagesEditor
+                      title="Slideshow photos"
+                      help="The hero background above is slide 1. Photos added here follow it, changing every 6 seconds. Landscape photos at least 1600px wide look best."
+                      images={content.homePage.heroSlides ?? []}
+                      onChange={updateHeroSlides}
+                      onUpload={(files) => uploadSlideImages(files, (urls) => updateHeroSlides([...(content.homePage.heroSlides ?? []), ...urls]))}
+                    />
                   </div>
 
                   <JsonEditor label="About checklist items (JSON array of strings)" value={homeChecklistJson} onChange={setHomeChecklistJson} />
@@ -2056,6 +2241,469 @@ export default function AdminPage() {
                     ))}
                   </div>
                 </section>
+              </>
+            )}
+
+            {activeSection === "tours" && (
+              <section style={{ backgroundColor: "#fff", borderRadius: "14px", padding: "20px 22px", boxShadow: "0 4px 22px rgba(0,0,0,0.06)", display: "grid", gap: "14px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: "20px", color: "#111827" }}>Tours</h2>
+                    <p style={{ margin: "6px 0 0", color: "#6b7280", fontSize: "13px" }}>
+                      Tours appear on the Tours page, on the home page and in the chatbot. Hidden tours are not shown anywhere.
+                    </p>
+                  </div>
+                  <button onClick={addTour} style={{ border: "1px solid #b7844c", backgroundColor: "#fff", color: "#b7844c", borderRadius: "8px", padding: "8px 14px", fontWeight: 600, cursor: "pointer" }}>
+                    Add Tour
+                  </button>
+                </div>
+
+                <SlideImagesEditor
+                  title="Tours page header photos"
+                  help="Shown as a slideshow at the top of the Tours page. Leave empty to use the default photo."
+                  images={content.toursHeroImages ?? []}
+                  onChange={(images) => setContent((prev) => ({ ...prev, toursHeroImages: images }))}
+                  onUpload={(files) => uploadSlideImages(files, (urls) => setContent((prev) => ({ ...prev, toursHeroImages: [...(prev.toursHeroImages ?? []), ...urls] })))}
+                />
+
+                {(content.tours ?? []).length === 0 ? <p style={{ margin: 0, fontSize: "13px", color: "#6b7280" }}>No tours yet. Click Add Tour to create one.</p> : null}
+
+                {(content.tours ?? []).map((tour, index) => {
+                  const inputStyle = { border: "1px solid #d1d5db", borderRadius: "8px", padding: "9px 10px", fontSize: "13px" } as const;
+                  const labelStyle = { fontSize: "12px", color: "#555", fontWeight: 600 } as const;
+                  const lastIndex = (content.tours ?? []).length - 1;
+                  return (
+                    <article key={tour.id} style={{ border: "1px solid #e5e7eb", borderRadius: "12px", padding: "16px", display: "grid", gap: "14px", backgroundColor: tour.enabled ? "#fff" : "#f9fafb" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                          <p style={{ margin: 0, fontWeight: 700, color: "#374151" }}>Tour #{tour.id}</p>
+                          <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: tour.enabled ? "#166534" : "#6b7280", fontWeight: 600, cursor: "pointer" }}>
+                            <input type="checkbox" checked={tour.enabled} onChange={(e) => updateTour(index, { enabled: e.target.checked })} />
+                            {tour.enabled ? "Showing" : "Hidden"}
+                          </label>
+                          <a href={`/tours/${tour.slug}`} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: "#b7844c", fontWeight: 600 }}>
+                            View on site ↗
+                          </a>
+                        </div>
+                        <div style={{ display: "flex", gap: "6px" }}>
+                          <button type="button" title="Move up" disabled={index === 0} onClick={() => moveTour(index, -1)} style={{ border: "1px solid #d1d5db", backgroundColor: "#fff", borderRadius: "6px", padding: "6px 8px", cursor: index === 0 ? "not-allowed" : "pointer", opacity: index === 0 ? 0.5 : 1 }}>
+                            ↑
+                          </button>
+                          <button type="button" title="Move down" disabled={index === lastIndex} onClick={() => moveTour(index, 1)} style={{ border: "1px solid #d1d5db", backgroundColor: "#fff", borderRadius: "6px", padding: "6px 8px", cursor: index === lastIndex ? "not-allowed" : "pointer", opacity: index === lastIndex ? 0.5 : 1 }}>
+                            ↓
+                          </button>
+                          <button type="button" onClick={() => removeTour(index)} style={{ border: "1px solid #fecaca", backgroundColor: "#fff1f2", color: "#b91c1c", borderRadius: "8px", padding: "6px 10px", cursor: "pointer" }}>
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "10px" }}>
+                        <label style={{ display: "grid", gap: "6px" }}>
+                          <span style={labelStyle}>Title</span>
+                          <input value={tour.title} onChange={(e) => updateTour(index, { title: e.target.value })} style={inputStyle} />
+                        </label>
+                        <label style={{ display: "grid", gap: "6px" }}>
+                          <span style={labelStyle}>Web address (slug)</span>
+                          <div style={{ display: "flex", gap: "6px" }}>
+                            <input value={tour.slug} onChange={(e) => updateTour(index, { slug: e.target.value })} style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
+                            <button type="button" title="Make from title" onClick={() => updateTour(index, { slug: slugify(tour.title) || tour.slug })} style={{ border: "1px solid #d1d5db", backgroundColor: "#fff", borderRadius: "8px", padding: "0 10px", cursor: "pointer", fontSize: "12px" }}>
+                              From title
+                            </button>
+                          </div>
+                        </label>
+                        {([
+                          ["Category (e.g. Culture, Sea, Nature)", "category", "Culture"],
+                          ["Price", "price", "$ 45"],
+                          ["Price note", "priceNote", "per person"],
+                          ["Duration", "duration", "Half day (4 hours)"],
+                          ["Group size", "groupSize", "Up to 12 people"],
+                          ["Meeting point", "meetingPoint", "Hotel pickup in Stone Town"],
+                        ] as const).map(([label, key, placeholder]) => (
+                          <label key={key} style={{ display: "grid", gap: "6px" }}>
+                            <span style={labelStyle}>{label}</span>
+                            <input value={tour[key]} placeholder={placeholder} onChange={(e) => updateTour(index, { [key]: e.target.value } as Partial<TourItem>)} style={inputStyle} />
+                          </label>
+                        ))}
+                      </div>
+
+                      <label style={{ display: "grid", gap: "6px" }}>
+                        <span style={labelStyle}>Short summary (shown on tour cards)</span>
+                        <textarea value={tour.summary} onChange={(e) => updateTour(index, { summary: e.target.value })} rows={2} maxLength={400} style={{ ...inputStyle, padding: "10px", resize: "vertical" }} />
+                      </label>
+
+                      <div style={{ display: "grid", gap: "6px" }}>
+                        <span style={labelStyle}>Description</span>
+                        <RichTextEditor value={tour.description} onChange={(html) => updateTour(index, { description: html })} />
+                      </div>
+
+                      <div style={{ border: "1px solid #e5e7eb", borderRadius: "10px", padding: "12px", backgroundColor: "#f9fafb", display: "grid", gap: "10px" }}>
+                        <span style={{ fontSize: "13px", color: "#374151", fontWeight: 700 }}>Photos (the first photo is the main one)</span>
+                        <input type="file" accept="image/*" multiple onChange={(e) => handleTourImagesUpload(index, e.target.files)} style={{ border: "1px solid #d1d5db", borderRadius: "8px", padding: "8px", fontSize: "12px", backgroundColor: "#fff" }} />
+                        {tour.images.length > 0 ? (
+                          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                            {tour.images.map((image, imageIndex) => (
+                              <div key={`${image}-${imageIndex}`} style={{ width: "140px", display: "grid", gap: "4px" }}>
+                                <div style={{ width: "140px", height: "96px", borderRadius: "8px", border: imageIndex === 0 ? "2px solid #b7844c" : "1px solid #e5e7eb", backgroundImage: `url('${image}')`, backgroundSize: "cover", backgroundPosition: "center" }} />
+                                <div style={{ display: "flex", gap: "4px" }}>
+                                  <button type="button" onClick={() => moveTourImage(index, imageIndex, -1)} disabled={imageIndex === 0} style={{ flex: 1, border: "1px solid #d1d5db", backgroundColor: "#fff", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}>
+                                    ←
+                                  </button>
+                                  <button type="button" onClick={() => moveTourImage(index, imageIndex, 1)} disabled={imageIndex === tour.images.length - 1} style={{ flex: 1, border: "1px solid #d1d5db", backgroundColor: "#fff", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}>
+                                    →
+                                  </button>
+                                  <button type="button" onClick={() => updateTour(index, { images: tour.images.filter((_, i) => i !== imageIndex) })} style={{ flex: 1, border: "1px solid #fecaca", backgroundColor: "#fff1f2", color: "#b91c1c", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}>
+                                    ✕
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                        <label style={{ display: "grid", gap: "6px" }}>
+                          <span style={{ fontSize: "12px", color: "#4b5563", fontWeight: 600 }}>Or paste photo links (one per line)</span>
+                          <textarea
+                            value={tour.images.join("\n")}
+                            onChange={(e) => updateTour(index, { images: e.target.value.split("\n").map((line) => line.trim()).filter(Boolean) })}
+                            rows={3}
+                            style={{ ...inputStyle, padding: "10px", fontFamily: "monospace", fontSize: "12px", resize: "vertical", backgroundColor: "#fff" }}
+                          />
+                        </label>
+                      </div>
+
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "10px" }}>
+                        <label style={{ display: "grid", gap: "6px" }}>
+                          <span style={labelStyle}>Included (one per line)</span>
+                          <textarea
+                            value={tour.included.join("\n")}
+                            onChange={(e) => updateTour(index, { included: e.target.value.split("\n") })}
+                            onBlur={(e) => updateTour(index, { included: e.target.value.split("\n").map((line) => line.trim()).filter(Boolean) })}
+                            rows={4}
+                            placeholder={"Hotel pickup\nEnglish-speaking guide\nDrinking water"}
+                            style={{ ...inputStyle, padding: "10px", resize: "vertical" }}
+                          />
+                        </label>
+                        <label style={{ display: "grid", gap: "6px" }}>
+                          <span style={labelStyle}>Not included (one per line)</span>
+                          <textarea
+                            value={tour.excluded.join("\n")}
+                            onChange={(e) => updateTour(index, { excluded: e.target.value.split("\n") })}
+                            onBlur={(e) => updateTour(index, { excluded: e.target.value.split("\n").map((line) => line.trim()).filter(Boolean) })}
+                            rows={4}
+                            placeholder={"Tips\nPersonal expenses"}
+                            style={{ ...inputStyle, padding: "10px", resize: "vertical" }}
+                          />
+                        </label>
+                      </div>
+
+                      <div style={{ border: "1px solid #e5e7eb", borderRadius: "10px", padding: "12px", backgroundColor: "#f9fafb", display: "grid", gap: "10px" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+                          <span style={{ fontSize: "13px", color: "#374151", fontWeight: 700 }}>Itinerary</span>
+                          <button
+                            type="button"
+                            onClick={() => updateTour(index, { itinerary: [...tour.itinerary, { id: Math.max(0, ...tour.itinerary.map((s) => s.id)) + 1, title: "", text: "" }] })}
+                            style={{ border: "1px solid #b7844c", backgroundColor: "#fff", color: "#b7844c", borderRadius: "8px", padding: "6px 12px", fontWeight: 600, cursor: "pointer" }}
+                          >
+                            Add stop
+                          </button>
+                        </div>
+                        {tour.itinerary.length === 0 ? <p style={{ margin: 0, fontSize: "12px", color: "#6b7280" }}>No itinerary yet.</p> : null}
+                        {tour.itinerary.map((stop, stopIndex) => (
+                          <div key={stop.id} style={{ display: "grid", gap: "6px", padding: "10px", border: "1px solid #e5e7eb", borderRadius: "8px", backgroundColor: "#fff" }}>
+                            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                              <span style={{ fontSize: "12px", fontWeight: 700, color: "#6b7280", width: "22px" }}>{stopIndex + 1}.</span>
+                              <input
+                                value={stop.title}
+                                placeholder="e.g. 9:00 Hotel pickup"
+                                onChange={(e) => updateTour(index, { itinerary: tour.itinerary.map((s) => (s.id === stop.id ? { ...s, title: e.target.value } : s)) })}
+                                style={{ ...inputStyle, flex: 1, minWidth: 0 }}
+                              />
+                              <button type="button" onClick={() => updateTour(index, { itinerary: tour.itinerary.filter((s) => s.id !== stop.id) })} style={{ border: "1px solid #fecaca", backgroundColor: "#fff1f2", color: "#b91c1c", borderRadius: "6px", padding: "6px 8px", cursor: "pointer", fontSize: "12px" }}>
+                                Delete
+                              </button>
+                            </div>
+                            <textarea
+                              value={stop.text}
+                              placeholder="What happens at this stop (optional)"
+                              onChange={(e) => updateTour(index, { itinerary: tour.itinerary.map((s) => (s.id === stop.id ? { ...s, text: e.target.value } : s)) })}
+                              rows={2}
+                              style={{ ...inputStyle, padding: "8px 10px", resize: "vertical" }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      <FaqEditor faqs={tour.faqs} onChange={(faqs) => updateTour(index, { faqs })} />
+                    </article>
+                  );
+                })}
+              </section>
+            )}
+
+            {activeSection === "tourBookings" && (
+              <section style={{ backgroundColor: "#fff", borderRadius: "14px", padding: "20px 22px", boxShadow: "0 4px 22px rgba(0,0,0,0.06)", display: "grid", gap: "14px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: "20px", color: "#111827" }}>Tour Bookings</h2>
+                    <p style={{ margin: "6px 0 0", color: "#6b7280", fontSize: "13px" }}>
+                      {tourBookings === null
+                        ? "Loading..."
+                        : `${tourBookings.length} ${tourBookings.length === 1 ? "request" : "requests"}, ${tourBookings.filter((b) => b.status === "new").length} new. Contact the guest, then mark the booking as confirmed or cancelled.`}
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <select value={bookingFilter} onChange={(e) => setBookingFilter(e.target.value as "all" | TourBookingStatus)} style={{ border: "1px solid #d1d5db", borderRadius: "8px", padding: "8px 10px", fontSize: "13px", backgroundColor: "#fff" }}>
+                      <option value="all">All statuses</option>
+                      <option value="new">New</option>
+                      <option value="confirmed">Confirmed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                    <button type="button" onClick={() => setTourBookings(null)} style={{ border: "1px solid #d1d5db", backgroundColor: "#fff", color: "#374151", borderRadius: "8px", padding: "8px 12px", fontWeight: 600, cursor: "pointer" }}>
+                      Refresh
+                    </button>
+                  </div>
+                </div>
+
+                {tourBookings && tourBookings.length === 0 ? <p style={{ margin: 0, fontSize: "13px", color: "#6b7280" }}>No booking requests yet.</p> : null}
+
+                <div style={{ display: "grid", gap: "10px" }}>
+                  {(tourBookings ?? [])
+                    .filter((booking) => bookingFilter === "all" || booking.status === bookingFilter)
+                    .map((booking) => {
+                      const colors = { new: ["#fef3c7", "#92400e"], confirmed: ["#dcfce7", "#166534"], cancelled: ["#f3f4f6", "#6b7280"] } as const;
+                      const [bg, fg] = colors[booking.status];
+                      const whatsappLink = booking.phone
+                        ? toWhatsAppHref(booking.phone, `Hello ${booking.name}, thank you for your booking request for "${booking.tourTitle}" on ${booking.date}.`)
+                        : "";
+                      return (
+                        <article key={booking.id} style={{ border: "1px solid #e5e7eb", borderRadius: "10px", padding: "14px", display: "grid", gap: "8px" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "10px", flexWrap: "wrap" }}>
+                            <div style={{ display: "grid", gap: "3px" }}>
+                              <span style={{ fontSize: "15px", fontWeight: 700, color: "#111827" }}>{booking.tourTitle}</span>
+                              <span style={{ fontSize: "13px", color: "#374151" }}>
+                                <strong>{new Date(`${booking.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong> · {booking.adults} adult{booking.adults === 1 ? "" : "s"}
+                                {booking.children ? `, ${booking.children} child${booking.children === 1 ? "" : "ren"}` : ""}
+                              </span>
+                              <span style={{ fontSize: "12px", color: "#6b7280" }}>Requested {new Date(booking.createdAt).toLocaleString()}</span>
+                            </div>
+                            <span style={{ padding: "4px 10px", borderRadius: "999px", backgroundColor: bg, color: fg, fontSize: "12px", fontWeight: 700, textTransform: "capitalize" }}>{booking.status}</span>
+                          </div>
+                          <div style={{ fontSize: "13px", color: "#374151", display: "flex", gap: "14px", flexWrap: "wrap" }}>
+                            <span>
+                              <strong>{booking.name}</strong>
+                            </span>
+                            {booking.phone ? <a href={`tel:${booking.phone.replace(/\s+/g, "")}`} style={{ color: "#374151" }}>{booking.phone}</a> : null}
+                            {booking.email ? <a href={`mailto:${booking.email}`} style={{ color: "#374151" }}>{booking.email}</a> : null}
+                          </div>
+                          {booking.message ? <p style={{ margin: 0, padding: "8px 10px", backgroundColor: "#f9fafb", borderRadius: "8px", fontSize: "13px", color: "#374151", whiteSpace: "pre-wrap" }}>{booking.message}</p> : null}
+                          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                            {whatsappLink ? (
+                              <a href={whatsappLink} target="_blank" rel="noreferrer" style={{ border: "1px solid #bbf7d0", backgroundColor: "#f0fdf4", color: "#166534", borderRadius: "8px", padding: "6px 10px", fontWeight: 600, fontSize: "12px", textDecoration: "none" }}>
+                                WhatsApp guest
+                              </a>
+                            ) : null}
+                            <select
+                              value={booking.status}
+                              onChange={(e) => setTourBookingStatus(booking.id, e.target.value as TourBookingStatus)}
+                              aria-label="Booking status"
+                              style={{ border: "1px solid #d1d5db", borderRadius: "8px", padding: "6px 8px", fontSize: "12px", backgroundColor: "#fff" }}
+                            >
+                              <option value="new">New</option>
+                              <option value="confirmed">Confirmed</option>
+                              <option value="cancelled">Cancelled</option>
+                            </select>
+                            <button type="button" onClick={() => removeTourBooking(booking.id)} style={{ border: "1px solid #fecaca", backgroundColor: "#fff1f2", color: "#b91c1c", borderRadius: "8px", padding: "6px 10px", fontWeight: 600, cursor: "pointer", fontSize: "12px" }}>
+                              Delete
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                </div>
+              </section>
+            )}
+
+            {activeSection === "chatbot" && (
+              <>
+              <section style={{ backgroundColor: "#fff", borderRadius: "14px", padding: "20px 22px", boxShadow: "0 4px 22px rgba(0,0,0,0.06)", display: "grid", gap: "16px" }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: "20px", color: "#111827" }}>Chatbot</h2>
+                  <p style={{ margin: "6px 0 0", color: "#6b7280", fontSize: "13px", lineHeight: 1.6 }}>
+                    An AI assistant (Google Gemini) in the bottom-right corner of every page. It answers using your listings, FAQs, blog and contact details, so keep those up to date. Visitor messages are sent to Google to generate replies.
+                  </p>
+                </div>
+
+                <div
+                  style={{
+                    border: "1px solid",
+                    borderColor: chatStatus?.configured ? "#bbf7d0" : "#fde68a",
+                    backgroundColor: chatStatus?.configured ? "#f0fdf4" : "#fffbeb",
+                    borderRadius: "10px",
+                    padding: "12px 14px",
+                    fontSize: "13px",
+                    color: "#374151",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  {chatStatus === null ? (
+                    "Checking Gemini API key..."
+                  ) : chatStatus.configured ? (
+                    <>
+                      <strong style={{ color: "#166534" }}>Gemini API key is set.</strong> Model: {chatStatus.model}
+                    </>
+                  ) : (
+                    <>
+                      <strong style={{ color: "#92400e" }}>Gemini API key is not set on this server.</strong> Until it is, the chat tells visitors to contact you on WhatsApp instead. Add <code>GEMINI_API_KEY=your-key</code> to the <code>.env.local</code> file on the server, then restart the app.
+                    </>
+                  )}
+                </div>
+
+                <label style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "14px", fontWeight: 600, color: "#374151", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={(content.chatbot ?? defaultSiteContent.chatbot).enabled}
+                    onChange={(e) => updateChatbot({ enabled: e.target.checked })}
+                    style={{ width: "18px", height: "18px", accentColor: "#b7844c" }}
+                  />
+                  Show the chat assistant on the website
+                </label>
+
+                <label style={{ display: "grid", gap: "6px" }}>
+                  <span style={{ fontSize: "12px", color: "#555", fontWeight: 600 }}>Assistant Name</span>
+                  <input
+                    value={(content.chatbot ?? defaultSiteContent.chatbot).name}
+                    onChange={(e) => updateChatbot({ name: e.target.value })}
+                    maxLength={80}
+                    style={{ border: "1px solid #d1d5db", borderRadius: "8px", padding: "9px 10px", fontSize: "13px", maxWidth: "420px" }}
+                  />
+                </label>
+
+                <label style={{ display: "grid", gap: "6px" }}>
+                  <span style={{ fontSize: "12px", color: "#555", fontWeight: 600 }}>Greeting Message (first message visitors see)</span>
+                  <textarea
+                    value={(content.chatbot ?? defaultSiteContent.chatbot).greeting}
+                    onChange={(e) => updateChatbot({ greeting: e.target.value })}
+                    maxLength={500}
+                    rows={3}
+                    style={{ border: "1px solid #d1d5db", borderRadius: "8px", padding: "10px", fontSize: "13px", resize: "vertical" }}
+                  />
+                </label>
+
+                <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "14px", fontWeight: 600, color: "#374151", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={(content.chatbot ?? defaultSiteContent.chatbot).saveHistory !== false}
+                    onChange={(e) => updateChatbot({ saveHistory: e.target.checked })}
+                    style={{ width: "18px", height: "18px", accentColor: "#b7844c", marginTop: "2px" }}
+                  />
+                  <span>
+                    Save conversations so they can be read below
+                    <span style={{ display: "block", fontSize: "12px", color: "#6b7280", fontWeight: 400 }}>
+                      Visitors see a note in the chat that conversations are saved. The newest 500 conversations are kept.
+                    </span>
+                  </span>
+                </label>
+                <p style={{ margin: 0, fontSize: "12px", color: "#6b7280" }}>Remember to click Save All Changes after changing these settings.</p>
+              </section>
+
+              <section style={{ backgroundColor: "#fff", borderRadius: "14px", padding: "20px 22px", boxShadow: "0 4px 22px rgba(0,0,0,0.06)", display: "grid", gap: "14px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: "20px", color: "#111827" }}>Chat Conversations</h2>
+                    <p style={{ margin: "6px 0 0", color: "#6b7280", fontSize: "13px" }}>
+                      {chatConversations === null
+                        ? "Loading..."
+                        : `${chatConversations.length} saved ${chatConversations.length === 1 ? "conversation" : "conversations"}. Read what visitors ask to spot missing listings or FAQ answers.`}
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <input
+                      value={conversationSearch}
+                      onChange={(e) => setConversationSearch(e.target.value)}
+                      placeholder="Search messages"
+                      aria-label="Search conversations"
+                      style={{ border: "1px solid #d1d5db", borderRadius: "8px", padding: "8px 10px", fontSize: "13px", minWidth: "200px" }}
+                    />
+                    <button type="button" onClick={() => setChatConversations(null)} style={{ border: "1px solid #d1d5db", backgroundColor: "#fff", color: "#374151", borderRadius: "8px", padding: "8px 12px", fontWeight: 600, cursor: "pointer" }}>
+                      Refresh
+                    </button>
+                    {chatConversations && chatConversations.length > 0 ? (
+                      <button type="button" onClick={() => deleteConversation()} style={{ border: "1px solid #fecaca", backgroundColor: "#fff1f2", color: "#b91c1c", borderRadius: "8px", padding: "8px 12px", fontWeight: 600, cursor: "pointer" }}>
+                        Delete all
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                {chatConversations && chatConversations.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: "13px", color: "#6b7280" }}>No conversations saved yet.</p>
+                ) : null}
+
+                <div style={{ display: "grid", gap: "10px" }}>
+                  {(chatConversations ?? [])
+                    .filter((conversation) =>
+                      conversationSearch.trim()
+                        ? conversation.messages.some((m) => m.text.toLowerCase().includes(conversationSearch.trim().toLowerCase()))
+                        : true,
+                    )
+                    .map((conversation) => {
+                      const firstQuestion = conversation.messages.find((m) => m.role === "user")?.text ?? "";
+                      const questions = conversation.messages.filter((m) => m.role === "user").length;
+                      const isOpen = openConversationId === conversation.id;
+                      return (
+                        <article key={conversation.id} style={{ border: "1px solid #e5e7eb", borderRadius: "10px", overflow: "hidden" }}>
+                          <button
+                            type="button"
+                            onClick={() => setOpenConversationId(isOpen ? null : conversation.id)}
+                            aria-expanded={isOpen}
+                            style={{ width: "100%", textAlign: "left", border: "none", backgroundColor: isOpen ? "#f9fafb" : "#fff", padding: "12px 14px", cursor: "pointer", display: "grid", gap: "4px" }}
+                          >
+                            <span style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "12px", color: "#6b7280" }}>
+                              <span>
+                                {new Date(conversation.updatedAt).toLocaleString()} · {questions} {questions === 1 ? "question" : "questions"}
+                                {conversation.page ? ` · started on ${conversation.page}` : ""}
+                              </span>
+                              <span>{isOpen ? "Hide ▲" : "Show ▼"}</span>
+                            </span>
+                            <span style={{ fontSize: "14px", color: "#111827", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{firstQuestion}</span>
+                          </button>
+                          {isOpen ? (
+                            <div style={{ padding: "12px 14px", borderTop: "1px solid #e5e7eb", backgroundColor: "#faf8f5", display: "grid", gap: "8px" }}>
+                              {conversation.messages.map((message, index) => (
+                                <div
+                                  key={index}
+                                  style={{
+                                    justifySelf: message.role === "user" ? "end" : "start",
+                                    maxWidth: "85%",
+                                    backgroundColor: message.role === "user" ? "#1f2937" : "#fff",
+                                    color: message.role === "user" ? "#fff" : "#374151",
+                                    border: message.role === "user" ? "none" : "1px solid #e5e7eb",
+                                    borderRadius: "12px",
+                                    padding: "8px 12px",
+                                    fontSize: "13px",
+                                    lineHeight: 1.55,
+                                    whiteSpace: "pre-wrap",
+                                    wordBreak: "break-word",
+                                  }}
+                                >
+                                  <span style={{ display: "block", fontSize: "11px", opacity: 0.65, marginBottom: "2px" }}>
+                                    {message.role === "user" ? "Visitor" : "Assistant"} · {new Date(message.at).toLocaleTimeString()}
+                                  </span>
+                                  {message.text}
+                                </div>
+                              ))}
+                              <div>
+                                <button type="button" onClick={() => deleteConversation(conversation.id)} style={{ border: "1px solid #fecaca", backgroundColor: "#fff1f2", color: "#b91c1c", borderRadius: "8px", padding: "6px 10px", fontWeight: 600, cursor: "pointer", fontSize: "12px" }}>
+                                  Delete conversation
+                                </button>
+                              </div>
+                            </div>
+                          ) : null}
+                        </article>
+                      );
+                    })}
+                </div>
+              </section>
               </>
             )}
 

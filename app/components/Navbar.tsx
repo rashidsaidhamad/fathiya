@@ -52,6 +52,7 @@ export default function Navbar({ forceWhite = false }: { forceWhite?: boolean })
   const navItems = [
     { label: "Home", href: "/" },
     { label: "Properties", href: "/properties" },
+    { label: "Tours", href: "/tours" },
     { label: "Our company", href: "/company" },
     { label: "Blog", href: "/blog" },
     { label: "Contact Us", href: "/contact" },

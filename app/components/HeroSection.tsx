@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSiteContent } from "../hooks/useSiteContent";
 import { defaultSiteContent } from "../../lib/siteContent";
+import HeroSlideshow from "./HeroSlideshow";
 
 const ANY = "";
 
@@ -31,8 +32,7 @@ export default function HeroSection() {
 
   // Wait for saved content so the default image does not flash before the real one.
   const loaded = content !== defaultSiteContent;
-  const heroImage = loaded ? content.homePage.heroBackgroundImage?.trim() ?? "" : "";
-  const heroBackground = heroImage ? `url("${heroImage.replace(/"/g, '\\"')}")` : "none";
+  const heroImages = loaded ? [content.homePage.heroBackgroundImage ?? "", ...(content.homePage.heroSlides ?? [])] : [];
 
   const locations = useMemo(() => uniqueSorted(content.properties.map((p) => p.location)), [content.properties]);
   const categories = useMemo(() => uniqueSorted(content.properties.map((p) => p.status)), [content.properties]);
@@ -62,7 +62,7 @@ export default function HeroSection() {
 
   return (
     <section className="h-hero">
-      <div className="h-hero__bg" style={{ backgroundImage: heroBackground }} aria-hidden="true" />
+      <HeroSlideshow images={heroImages} layerClassName="h-hero__bg" />
       <div className="h-hero__shade" aria-hidden="true" />
 
       <div className="h-container h-hero__inner">

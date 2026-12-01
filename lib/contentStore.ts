@@ -4,10 +4,15 @@ import { defaultSiteContent, type ContactSubmission, type SiteContent } from "./
 import { normalizeFaqs } from "./richText";
 import { sanitizeRichText } from "./sanitizeRichText";
 import { normalizeAds } from "./ads";
+import { normalizeTours } from "./tours";
 
 const dataDir = path.join(process.cwd(), "data");
 const siteContentPath = path.join(dataDir, "site-content.json");
 const contactSubmissionsPath = path.join(dataDir, "contact-submissions.json");
+
+function imageList(value: unknown) {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 20) : [];
+}
 
 async function ensureDir() {
   await mkdir(dataDir, { recursive: true });
@@ -44,6 +49,7 @@ export async function getSiteContent(): Promise<SiteContent> {
         ...(parsed as Partial<SiteContent>).homePage,
         companyLogoUrl:
           (parsed as Partial<SiteContent>).homePage?.companyLogoUrl ?? defaultSiteContent.homePage.companyLogoUrl,
+        heroSlides: imageList((parsed as Partial<SiteContent>).homePage?.heroSlides),
         aboutChecklist: Array.isArray((parsed as Partial<SiteContent>).homePage?.aboutChecklist)
           ? (parsed as Partial<SiteContent>).homePage?.aboutChecklist ?? defaultSiteContent.homePage.aboutChecklist
           : defaultSiteContent.homePage.aboutChecklist,
@@ -85,6 +91,12 @@ export async function getSiteContent(): Promise<SiteContent> {
           }))
         : defaultSiteContent.companyTestimonials,
       ads: normalizeAds((parsed as Partial<SiteContent>).ads),
+      toursHeroImages: imageList((parsed as Partial<SiteContent>).toursHeroImages),
+      tours: normalizeTours((parsed as Partial<SiteContent>).tours).map((tour) => ({ ...tour, description: sanitizeRichText(tour.description) })),
+      chatbot: {
+        ...defaultSiteContent.chatbot,
+        ...(parsed as Partial<SiteContent>).chatbot,
+      },
       companyFaqSection: {
         ...defaultSiteContent.companyFaqSection,
         ...(parsed as Partial<SiteContent>).companyFaqSection,

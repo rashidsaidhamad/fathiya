@@ -6,6 +6,7 @@ import { toMailtoHref, toTelHref } from "../../lib/contactLinks";
 
 const quickLinks = [
   { label: "Properties", href: "/properties" },
+  { label: "Tours", href: "/tours" },
   { label: "About", href: "/company" },
   { label: "Blog", href: "/blog" },
   { label: "Contact", href: "/contact" },

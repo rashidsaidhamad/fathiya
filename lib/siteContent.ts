@@ -24,7 +24,8 @@ export type HomePageContent = {
   heroTitleLine1: string;
   heroTitleLine2: string;
   heroSubtitle: string;
-  heroSlides: string[];
+  heroSlides: HeroSlide[];
+  heroIncludeTours: boolean;
   heroBackgroundImage: string;
   aboutBadge: string;
   aboutTitleLine1: string;
@@ -109,6 +110,8 @@ export type CompanyFaqSection = {
 
 export type { TourItem, TourStop } from "./tours";
 import type { TourItem } from "./tours";
+import type { HeroSlide } from "./heroSlides";
+export type { HeroSlide } from "./heroSlides";
 
 export type ChatbotSettings = {
   enabled: boolean;
@@ -214,6 +217,7 @@ export const defaultSiteContent: SiteContent = {
     heroTitleLine2: "Starts Here",
     heroSubtitle: "Land, homes and investment properties across Zanzibar, with full legal and ZIPA support from start to finish.",
     heroSlides: [],
+    heroIncludeTours: true,
     heroBackgroundImage: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1800&q=80",
     aboutBadge: "ABOUT US",
     aboutTitleLine1: "Find Your Perfect Property",

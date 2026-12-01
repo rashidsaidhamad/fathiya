@@ -7,6 +7,7 @@ import { sanitizeRichText } from "../../../lib/sanitizeRichText";
 import { normalizeFaqs } from "../../../lib/richText";
 import { normalizeAds } from "../../../lib/ads";
 import { normalizeTours } from "../../../lib/tours";
+import { normalizeHeroSlides } from "../../../lib/heroSlides";
 
 function imageList(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim().length > 0).map((item) => item.trim()).slice(0, 20) : [];
@@ -33,7 +34,8 @@ export async function PUT(request: NextRequest) {
     ads: normalizeAds(body.ads),
     homePage: {
       ...body.homePage,
-      heroSlides: imageList(body.homePage?.heroSlides),
+      heroSlides: normalizeHeroSlides(body.homePage?.heroSlides),
+      heroIncludeTours: body.homePage?.heroIncludeTours !== false,
     },
     toursHeroImages: imageList(body.toursHeroImages),
     tours: normalizeTours(body.tours).map((tour) => ({ ...tour, description: sanitizeRichText(tour.description) })),

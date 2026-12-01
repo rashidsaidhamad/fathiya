@@ -7,13 +7,15 @@ type HeroSlideshowProps = {
   layerClassName: string;
   intervalMs?: number;
   showDots?: boolean;
+  onActiveChange?: (index: number) => void;
 };
 
 const cssUrl = (url: string) => `url("${url.replace(/"/g, '\\"')}")`;
 
 // Cross-fading background photos with a slow zoom. Stays on the first photo for visitors who prefer reduced motion.
-export default function HeroSlideshow({ images, layerClassName, intervalMs = 6000, showDots = true }: HeroSlideshowProps) {
-  const slides = Array.from(new Set(images.map((image) => image.trim()).filter(Boolean)));
+export default function HeroSlideshow({ images, layerClassName, intervalMs = 6000, showDots = true, onActiveChange }: HeroSlideshowProps) {
+  // Slides are kept in order (duplicates allowed) so indexes match the caller's slide list.
+  const slides = images.map((image) => image.trim()).filter(Boolean);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = slides.length;
@@ -27,6 +29,10 @@ export default function HeroSlideshow({ images, layerClassName, intervalMs = 600
     }, intervalMs);
     return () => window.clearInterval(timer);
   }, [count, intervalMs, paused]);
+
+  useEffect(() => {
+    onActiveChange?.(current);
+  }, [current, onActiveChange]);
 
   // Preload the next photo so it is ready before it fades in.
   const nextImage = count > 1 ? slides[(current + 1) % count] : "";
@@ -42,7 +48,7 @@ export default function HeroSlideshow({ images, layerClassName, intervalMs = 600
     <>
       {slides.map((image, index) => (
         <div
-          key={image}
+          key={`${image}-${index}`}
           className={`${layerClassName} hs-slide${index === current ? " is-active" : ""}`}
           style={{ backgroundImage: cssUrl(image) }}
           aria-hidden="true"
@@ -52,7 +58,7 @@ export default function HeroSlideshow({ images, layerClassName, intervalMs = 600
         <div className="hs-dots" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
           {slides.map((image, index) => (
             <button
-              key={image}
+              key={`${image}-${index}`}
               type="button"
               className={index === current ? "is-active" : undefined}
               onClick={() => setActive(index)}

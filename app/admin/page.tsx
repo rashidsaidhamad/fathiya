@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { AdItem, AdPlacement, ChatbotSettings, ArticleItem, BlogSidebarItem, CompanyFaqSection, CompanyTeamMember, CompanyTestimonialItem, ContactSubmission, PropertyItem, SiteContent } from "../../lib/siteContent";
+import type { AdItem, AdPlacement, ChatbotSettings, HeroSlide, ArticleItem, BlogSidebarItem, CompanyFaqSection, CompanyTeamMember, CompanyTestimonialItem, ContactSubmission, PropertyItem, SiteContent } from "../../lib/siteContent";
 import { adPlacements, defaultSiteContent } from "../../lib/siteContent";
 import type { ChatConversation } from "../../lib/chatStore";
 import { slugify, type TourBooking, type TourBookingStatus, type TourItem } from "../../lib/tours";
@@ -10,6 +10,7 @@ import { toWhatsAppHref } from "../../lib/contactLinks";
 import RichTextEditor from "../components/RichTextEditor";
 import FaqEditor from "../components/FaqEditor";
 import SlideImagesEditor from "../components/SlideImagesEditor";
+import HeroSlidesEditor from "../components/HeroSlidesEditor";
 type AdminSection = "home" | "properties" | "tours" | "tourBookings" | "company" | "blog" | "ads" | "chatbot" | "contact";
 
 const adPlacementLabels: Record<AdPlacement, string> = {
@@ -254,7 +255,7 @@ export default function AdminPage() {
     });
   }
 
-  function updateHeroSlides(slides: string[]) {
+  function updateHeroSlides(slides: HeroSlide[]) {
     setContent((prev) => ({ ...prev, homePage: { ...prev.homePage, heroSlides: slides } }));
   }
 
@@ -1389,12 +1390,13 @@ export default function AdminPage() {
                         </button>
                       </div>
                     ) : null}
-                    <SlideImagesEditor
-                      title="Slideshow photos"
-                      help="The hero background above is slide 1. Photos added here follow it, changing every 6 seconds. Landscape photos at least 1600px wide look best."
-                      images={content.homePage.heroSlides ?? []}
+                    <HeroSlidesEditor
+                      slides={content.homePage.heroSlides ?? []}
                       onChange={updateHeroSlides}
-                      onUpload={(files) => uploadSlideImages(files, (urls) => updateHeroSlides([...(content.homePage.heroSlides ?? []), ...urls]))}
+                      tours={content.tours ?? []}
+                      includeTours={content.homePage.heroIncludeTours !== false}
+                      onIncludeToursChange={(value) => setContent((prev) => ({ ...prev, homePage: { ...prev.homePage, heroIncludeTours: value } }))}
+                      onUploadImage={(files, done) => uploadSlideImages(files, (urls) => urls[0] && done(urls[0]))}
                     />
                   </div>
 

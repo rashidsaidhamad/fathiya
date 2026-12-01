@@ -29,8 +29,10 @@ export default function Navbar({ forceWhite = false }: { forceWhite?: boolean })
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
+    document.body.classList.toggle("menu-open", menuOpen);
     return () => {
       document.body.style.overflow = "";
+      document.body.classList.remove("menu-open");
     };
   }, [menuOpen]);
 

@@ -5,6 +5,7 @@ import { normalizeFaqs } from "./richText";
 import { sanitizeRichText } from "./sanitizeRichText";
 import { normalizeAds } from "./ads";
 import { normalizeTours } from "./tours";
+import { normalizeHeroSlides } from "./heroSlides";
 
 const dataDir = path.join(process.cwd(), "data");
 const siteContentPath = path.join(dataDir, "site-content.json");
@@ -49,7 +50,8 @@ export async function getSiteContent(): Promise<SiteContent> {
         ...(parsed as Partial<SiteContent>).homePage,
         companyLogoUrl:
           (parsed as Partial<SiteContent>).homePage?.companyLogoUrl ?? defaultSiteContent.homePage.companyLogoUrl,
-        heroSlides: imageList((parsed as Partial<SiteContent>).homePage?.heroSlides),
+        heroSlides: normalizeHeroSlides((parsed as Partial<SiteContent>).homePage?.heroSlides),
+        heroIncludeTours: (parsed as Partial<SiteContent>).homePage?.heroIncludeTours !== false,
         aboutChecklist: Array.isArray((parsed as Partial<SiteContent>).homePage?.aboutChecklist)
           ? (parsed as Partial<SiteContent>).homePage?.aboutChecklist ?? defaultSiteContent.homePage.aboutChecklist
           : defaultSiteContent.homePage.aboutChecklist,

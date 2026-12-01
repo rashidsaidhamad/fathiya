@@ -901,3 +901,17 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hs-slide, .hs-slide.is-active { animation: none; transform: none; transition: none; }
 }
+
+/* Hero text changes with each slide */
+.h-hero__copy { display: flex; flex-direction: column; align-items: center; animation: heroCopyIn 0.9s ease both; }
+@keyframes heroCopyIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) { .h-hero__copy { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .h-hero__copy { animation: none; } }
+
+/* Phone polish */
+.floating-chat { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 8px 22px rgba(0, 0, 0, 0.22); }
+body.menu-open .floating-contact-stack { display: none !important; }
+@media (max-width: 640px) {
+  .h-hero__inner { padding-bottom: 56px; }
+  .h-hero .hs-dots { bottom: 16px; }
+}

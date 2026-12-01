@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
+// Returns a callback ref, so sections that render their content later (after site data loads) are still observed.
 export function useInView(threshold = 0.15) {
-  const ref = useRef<HTMLDivElement>(null);
+  const [node, setNode] = useState<HTMLElement | null>(null);
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
+    if (!node || inView) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -15,9 +17,9 @@ export function useInView(threshold = 0.15) {
       },
       { threshold }
     );
-    if (ref.current) observer.observe(ref.current);
+    observer.observe(node);
     return () => observer.disconnect();
-  }, [threshold]);
+  }, [node, inView, threshold]);
 
-  return { ref, inView };
+  return { ref: setNode, inView };
 }

@@ -267,7 +267,7 @@ export default function PropertiesSection() {
               width: "100%",
               maxWidth: "360px",
               backgroundColor: "#fff",
-              borderRadius: "12px",
+              borderRadius: "4px",
               boxShadow: "0 24px 50px rgba(0,0,0,0.25)",
               padding: "20px",
               display: "grid",
@@ -330,7 +330,7 @@ export default function PropertiesSection() {
               width: "100%",
               maxWidth: "460px",
               backgroundColor: "#fff",
-              borderRadius: "12px",
+              borderRadius: "4px",
               boxShadow: "0 24px 50px rgba(0,0,0,0.25)",
               padding: "22px",
               display: "grid",
@@ -427,7 +427,7 @@ export default function PropertiesSection() {
               width: "100%",
               maxWidth: "860px",
               backgroundColor: "#fff",
-              borderRadius: "12px",
+              borderRadius: "4px",
               boxShadow: "0 24px 50px rgba(0,0,0,0.25)",
               padding: "18px",
               display: "grid",
@@ -450,7 +450,7 @@ export default function PropertiesSection() {
               const currentGalleryImage = galleryImages[galleryImageIndex] ?? galleryImages[0] ?? gallerySource.image;
               return (
                 <div style={{ display: "grid", gap: "10px" }}>
-                  <div style={{ position: "relative", height: "420px", borderRadius: "10px", overflow: "hidden", backgroundColor: "#f3f4f6" }}>
+                  <div style={{ position: "relative", height: "420px", borderRadius: "4px", overflow: "hidden", backgroundColor: "#f3f4f6" }}>
                     <div style={{ width: "100%", height: "100%", backgroundImage: `url('${currentGalleryImage}')`, backgroundSize: "cover", backgroundPosition: "center" }} />
                     <button type="button" onClick={() => setGalleryImageIndex((index) => Math.max(0, index - 1))} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", width: 36, height: 36, borderRadius: "50%", border: "none", background: "rgba(255,255,255,0.85)", cursor: "pointer" }}>‹</button>
                     <button type="button" onClick={() => setGalleryImageIndex((index) => Math.min(galleryImages.length - 1, index + 1))} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", width: 36, height: 36, borderRadius: "50%", border: "none", background: "rgba(255,255,255,0.85)", cursor: "pointer" }}>›</button>

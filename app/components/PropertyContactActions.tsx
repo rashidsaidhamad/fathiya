@@ -110,7 +110,7 @@ export default function PropertyContactActions({
           onClick={() => setShowCallOptions(false)}
           style={{ position: "fixed", inset: 0, zIndex: 5100, background: "rgba(0,0,0,0.6)", display: "grid", placeItems: "center", padding: 20 }}
         >
-          <div onClick={(event) => event.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "#fff", borderRadius: 18, padding: 22, boxShadow: "0 24px 60px rgba(0,0,0,0.25)", display: "grid", gap: 12 }}>
+          <div onClick={(event) => event.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "#fff", borderRadius: 6, padding: 22, boxShadow: "0 24px 60px rgba(0,0,0,0.25)", display: "grid", gap: 12 }}>
             <div>
               <p style={{ margin: 0, color: "#c49a6c", fontWeight: 800 }}>Call</p>
               <h3 style={{ margin: "6px 0 0", fontSize: 22, fontFamily: "Georgia, serif", color: "#111827" }}>Choose a number</h3>
@@ -121,7 +121,7 @@ export default function PropertyContactActions({
                 <a
                   key={number}
                   href={toTelHref(number)}
-                  style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, background: "#f9fafb", color: "#111827", textDecoration: "none", fontWeight: 700 }}
+                  style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, borderRadius: 6, background: "#f9fafb", color: "#111827", textDecoration: "none", fontWeight: 700 }}
                 >
                   <FaPhone color="#c49a6c" />
                   {number}
@@ -132,7 +132,7 @@ export default function PropertyContactActions({
             <button
               type="button"
               onClick={() => setShowCallOptions(false)}
-              style={{ border: "1px solid #d1d5db", background: "#fff", color: "#374151", borderRadius: 12, padding: "10px 14px", fontWeight: 700, cursor: "pointer" }}
+              style={{ border: "1px solid #d1d5db", background: "#fff", color: "#374151", borderRadius: 4, padding: "10px 14px", fontWeight: 700, cursor: "pointer" }}
             >
               Close
             </button>
@@ -145,19 +145,19 @@ export default function PropertyContactActions({
           onClick={() => setShowEmailForm(false)}
           style={{ position: "fixed", inset: 0, zIndex: 5200, background: "rgba(0,0,0,0.6)", display: "grid", placeItems: "center", padding: "clamp(12px, 4vw, 20px)", overflowY: "auto" }}
         >
-          <div onClick={(event) => event.stopPropagation()} style={{ width: "100%", maxWidth: "clamp(300px, 95vw, 520px)", background: "#fff", borderRadius: 18, padding: "clamp(16px, 5vw, 22px)", boxShadow: "0 24px 60px rgba(0,0,0,0.25)", display: "grid", gap: 14, margin: "auto" }}>
+          <div onClick={(event) => event.stopPropagation()} style={{ width: "100%", maxWidth: "clamp(300px, 95vw, 520px)", background: "#fff", borderRadius: 6, padding: "clamp(16px, 5vw, 22px)", boxShadow: "0 24px 60px rgba(0,0,0,0.25)", display: "grid", gap: 14, margin: "auto" }}>
             <div>
               <p style={{ margin: 0, color: "#c49a6c", fontWeight: 800, fontSize: "clamp(12px, 3vw, 14px)" }}>Email</p>
               <h3 style={{ margin: "6px 0 0", fontSize: "clamp(18px, 5vw, 22px)", fontFamily: "Georgia, serif", color: "#111827", lineHeight: 1.2 }}>Send an enquiry to {contactPersonName}</h3>
             </div>
 
             {contactPersonImage ? (
-              <div style={{ display: "flex", alignItems: "center", gap: "clamp(8px, 3vw, 12px)", padding: "clamp(8px, 2vw, 12px)", borderRadius: 14, background: "#f9fafb", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "clamp(8px, 3vw, 12px)", padding: "clamp(8px, 2vw, 12px)", borderRadius: 6, background: "#f9fafb", flexWrap: "wrap" }}>
                 <div
                   style={{
                     width: "clamp(60px, 15vw, 72px)",
                     height: "clamp(75px, 18vw, 92px)",
-                    borderRadius: 12,
+                    borderRadius: 4,
                     backgroundImage: `url('${contactPersonImage}')`,
                     backgroundSize: "cover",
                     backgroundPosition: "top center",
@@ -179,11 +179,11 @@ export default function PropertyContactActions({
               <div className="email-form-row" style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12 }}>
                 <label style={{ display: "grid", gap: 6 }}>
                   <span style={{ fontSize: "clamp(12px, 3vw, 13px)", fontWeight: 600, color: "#4b5563" }}>Your name</span>
-                  <input value={name} onChange={(e) => setName(e.target.value)} style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 10, padding: "clamp(8px, 2vw, 10px) clamp(10px, 2vw, 12px)", fontSize: "clamp(13px, 3vw, 14px)", fontFamily: "inherit" }} />
+                  <input value={name} onChange={(e) => setName(e.target.value)} style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 4, padding: "clamp(8px, 2vw, 10px) clamp(10px, 2vw, 12px)", fontSize: "clamp(13px, 3vw, 14px)", fontFamily: "inherit" }} />
                 </label>
                 <label style={{ display: "grid", gap: 6 }}>
                   <span style={{ fontSize: "clamp(12px, 3vw, 13px)", fontWeight: 600, color: "#4b5563" }}>Your email</span>
-                  <input type="email" value={emailValue} onChange={(e) => setEmailValue(e.target.value)} style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 10, padding: "clamp(8px, 2vw, 10px) clamp(10px, 2vw, 12px)", fontSize: "clamp(13px, 3vw, 14px)", fontFamily: "inherit" }} />
+                  <input type="email" value={emailValue} onChange={(e) => setEmailValue(e.target.value)} style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 4, padding: "clamp(8px, 2vw, 10px) clamp(10px, 2vw, 12px)", fontSize: "clamp(13px, 3vw, 14px)", fontFamily: "inherit" }} />
                 </label>
               </div>
 
@@ -197,13 +197,13 @@ export default function PropertyContactActions({
                   placeholder="255772818324"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-                  style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 10, padding: "clamp(8px, 2vw, 10px) clamp(10px, 2vw, 12px)", fontSize: "clamp(13px, 3vw, 14px)", fontFamily: "inherit" }}
+                  style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 4, padding: "clamp(8px, 2vw, 10px) clamp(10px, 2vw, 12px)", fontSize: "clamp(13px, 3vw, 14px)", fontFamily: "inherit" }}
                 />
               </label>
 
               <label style={{ display: "grid", gap: 6 }}>
                 <span style={{ fontSize: "clamp(12px, 3vw, 13px)", fontWeight: 600, color: "#4b5563" }}>Message</span>
-                <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 10, padding: "clamp(8px, 2vw, 10px) clamp(10px, 2vw, 12px)", fontSize: "clamp(13px, 3vw, 14px)", resize: "vertical", fontFamily: "inherit", minHeight: "clamp(120px, 30vw, 150px)" }} />
+                <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} style={{ width: "100%", border: "1px solid #d1d5db", borderRadius: 4, padding: "clamp(8px, 2vw, 10px) clamp(10px, 2vw, 12px)", fontSize: "clamp(13px, 3vw, 14px)", resize: "vertical", fontFamily: "inherit", minHeight: "clamp(120px, 30vw, 150px)" }} />
               </label>
 
               <p style={{ margin: 0, minHeight: 18, fontSize: "clamp(12px, 3vw, 13px)", color: status.includes("sent") ? "#166534" : "#b42318" }}>{status}</p>
@@ -212,14 +212,14 @@ export default function PropertyContactActions({
                 <button
                   type="button"
                   onClick={() => setShowEmailForm(false)}
-                  style={{ border: "1px solid #d1d5db", background: "#fff", color: "#374151", borderRadius: 12, padding: "clamp(8px, 2vw, 10px) clamp(12px, 3vw, 14px)", fontWeight: 700, cursor: "pointer", fontSize: "clamp(12px, 3vw, 13px)", whiteSpace: "nowrap" }}
+                  style={{ border: "1px solid #d1d5db", background: "#fff", color: "#374151", borderRadius: 4, padding: "clamp(8px, 2vw, 10px) clamp(12px, 3vw, 14px)", fontWeight: 700, cursor: "pointer", fontSize: "clamp(12px, 3vw, 13px)", whiteSpace: "nowrap" }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  style={{ border: "none", background: "#c49a6c", color: "#fff", borderRadius: 12, padding: "clamp(8px, 2vw, 10px) clamp(12px, 3vw, 16px)", fontWeight: 700, cursor: busy ? "wait" : "pointer", fontSize: "clamp(12px, 3vw, 13px)", whiteSpace: "nowrap" }}
+                  style={{ border: "none", background: "#c49a6c", color: "#fff", borderRadius: 4, padding: "clamp(8px, 2vw, 10px) clamp(12px, 3vw, 16px)", fontWeight: 700, cursor: busy ? "wait" : "pointer", fontSize: "clamp(12px, 3vw, 13px)", whiteSpace: "nowrap" }}
                 >
                   {busy ? "Sending..." : "Send Email"}
                 </button>

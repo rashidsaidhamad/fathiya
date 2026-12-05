@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { FaCommentDots, FaPaperPlane, FaTimes, FaWhatsapp } from "react-icons/fa";
+import { FaCommentDots, FaPaperPlane, FaPlus, FaTimes, FaWhatsapp } from "react-icons/fa";
 import { toWhatsAppHref } from "../../lib/contactLinks";
 
 type ChatMessage = { role: "user" | "assistant"; text: string };
@@ -154,6 +154,20 @@ export default function ChatWidget({ name, saveHistory, greeting, logoUrl, whats
     };
   }, [open]);
 
+  // Clears the visible chat and starts a fresh conversation (also a new entry in the admin history).
+  function startNewChat() {
+    if (busy) return;
+    try {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+      window.sessionStorage.removeItem(ID_KEY);
+    } catch {
+      // Storage may be unavailable; clearing the screen is enough.
+    }
+    setMessages([]);
+    setInput("");
+    inputRef.current?.focus();
+  }
+
   async function send(text: string) {
     const question = text.trim();
     if (!question || busy) return;
@@ -223,6 +237,11 @@ export default function ChatWidget({ name, saveHistory, greeting, logoUrl, whats
                 <span className="chat__dot" aria-hidden="true" /> Online · AI assistant
               </small>
             </span>
+            {messages.length > 0 ? (
+              <button type="button" className="chat__new" onClick={startNewChat} disabled={busy} title="Start a new chat">
+                <FaPlus size={11} aria-hidden="true" /> New chat
+              </button>
+            ) : null}
             <button type="button" className="chat__close" onClick={() => setOpen(false)} aria-label="Close chat">
               <FaTimes size={15} aria-hidden="true" />
             </button>
